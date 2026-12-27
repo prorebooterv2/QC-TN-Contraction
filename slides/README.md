@@ -39,6 +39,25 @@ Ctrl+C stops the server. Hard-reload (Ctrl+Shift+R) after a rebuild.
 
 Edit slides in `deck/slides/<act>.html`, never `deck/index.html` (generated).
 
+## The short deck (30 minutes)
+
+`deck/short/*.html` → `deck/short.html`: 25 slides that reuse the main deck's traces and renderers, plus traces `Q00`–`Q09`
+(`traces/fig_short.py`, `traces/mrs.py`), renderers in `deck/js/figs/short.js`, numbers asserted in `traces/tests/test_short.py`.
+
+```sh
+.venv/bin/python export/build_deck.py            # writes every deck
+../.venv/bin/python -m traces.figures Q07        # the XGBoost figure needs xgboost, which only the root .venv has
+# http://localhost:8001/deck/short.html
+node export/check_steppers.mjs short
+node export/shots.mjs short                      # → export/out/shots-short/
+.venv/bin/python export/notes.py short           # → export/out/notes-short.md
+npm run pdf:short                                # → export/out/short.pdf
+```
+
+Slides 15–16 re-implement the two Jégou–Kanso–Terrioux heuristics from their source; the tests compare widths with the
+binaries `scripts/setup_solvers.sh` builds (skipped when they aren't built). Run the full test suite with the root `.venv`
+(`../.venv/bin/python -m pytest -q`) so the `qctn` and xgboost cross-checks run too.
+
 ## Check before rehearsal
 
 ```sh
@@ -60,7 +79,7 @@ grep -rn "VERIFY:" deck/slides/               # claims still to check
 | `deck/` | `shell.html`, `slides/*.html`, `js/` (stepper, figure renderers, `deck.js` bootstrap and `data-bind`), `css/`, `vendor/` (offline reveal.js, KaTeX, fonts) |
 | `notes/paper-facts.md` | every number quoted from arXiv 2608.05819, with table and page |
 | `deck/slides/repro.html`, `traces/fig_repro.py` | reproduction section (deck slides 51–59): traces R1–R8 built from `../results/*.csv` and `../pyproject.toml`; findings in `../src/notes/deviations.md` and `../src/notes/release-issues.md` |
-| `deck/slides/beyond.html`, `traces/fig_beyond.py`, `deck/js/figs/beyond.js` | "beyond the paper" section (deck slides 60–67): traces X1–X6 built from `../results/fp_*.csv` (the whole process against plain MinFill) and `../results/cm_*` (the calibrated cost function); findings in `../src/notes/ext-full-process.md` and `../src/notes/ext-cost-model.md`. A later result gets its slides before the section's last slide (`bx8`, "Next") |
+| `deck/slides/beyond.html`, `traces/fig_beyond.py`, `deck/js/figs/beyond.js` | "beyond the paper" section (deck slides 60–78): traces X1–X19 built from `../results/fp_*.csv` (the whole process against plain MinFill), `../results/cm_*` (the calibrated cost function), `../results/bench_*.csv` (the open benchmark), `../results/rr_*.csv` (learning on the cost function, which generators to run) and `../results/bl_*.csv` (larger circuits; X17 and X18 are on backups B7 and B8; X19 is the gate-order plan, an extra baseline outside the seven generators, timed in a session of its own); findings in `../src/notes/ext-full-process.md`, `ext-cost-model.md`, `ext-benchmark.md`, `ext-residual-ranker.md` and `ext-bench-large.md`. The section ends on `bx8`, the two circuit sizes side by side |
 | `prototypes/` | the chat prototypes (visual reference only) |
 | `export/` | build, screenshots, checks, PDF, figures for the report (`report_figs.mjs`) |
 
@@ -108,6 +127,33 @@ npm run pdf                                     # → export/out/deck.pdf, one p
 ```
 
 `?export` in the URL swaps each Manim clip for its poster frame, so clip pages show the clip's end state.
+
+## Progress deck (a second, short deck)
+
+`deck/slides/progress.html` is a separate report of 15 to 20 minutes on the work after the reproduction: 12 slides
+and 4 backups, one message, one figure and at most three lines per slide, everything else in the speaker notes. It
+uses the talk deck's shell, theme and traces, and the talk deck does not include it. `export/build_deck.py` writes
+both decks; the scripts below take the deck's name and default to the talk deck.
+
+```sh
+.venv/bin/python export/build_deck.py           # also writes deck/progress.html (generated, not tracked)
+python3 tools/serve.py &                        # open http://localhost:8001/deck/progress.html   (S = speaker notes)
+node export/shots.mjs progress --last           # PNG per slide → export/out/shots-progress/; --min-text prints the
+                                                #   smallest text of each slide in screen pixels
+node export/check_steppers.mjs progress         # passes with no states: the deck has no steppers
+npm run pdf:progress                            # → export/out/progress.pdf, one page per slide in its final state
+.venv/bin/python export/notes.py progress       # → export/out/notes-progress.md
+.venv/bin/python export/lint_numbers.py progress
+```
+
+| Path | What |
+|---|---|
+| `deck/slides/progress.html` | the slides, ids `p01`–`p12` and `pb1`–`pb4` |
+| `deck/js/figs/progress.js` | its own figures (`pgbars`, `pgphases`, `pgsweep`, `pgfidelity`, `pgwall`); `gateorder`, `picks`, `byn` and `noiseladder` are the talk deck's, from `beyond.js`, some with `data-` options |
+| `traces/fig_beyond.py` | X19 (the gate-order plan, `../results/bl_res_gate_order*.csv`), X20 (the networks behind the memory limit, `../results/bl_sweep.csv`), X22 (the paper's circuits on our own plans) |
+| `traces/ideas.py`, `notes/idea-facts.md` | X21: numbers of the idea round on approximate contraction (three AI workers, Claude sessions), entered by hand. Their scripts are not in the repository; the notes file gives each number's origin, whether it was measured or counted, and its caveat |
+
+`test_figures.py` asserts every value the progress slides show (`PROGRESS_SHOWN`) and the form of the deck.
 
 ## Deferred
 

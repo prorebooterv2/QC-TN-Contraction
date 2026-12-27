@@ -1,0 +1,210 @@
+<!-- Short deck, part 3 — the seven plan generators, one slide each, and how an order becomes a plan (slides 10–17) -->
+
+<section id="q10">
+  <div class="act-label">3 · Generators · 1 of 7</div>
+  <h2>MinFill: eliminate the vertex that adds the fewest fill edges</h2>
+  <div class="fig">
+    <div data-fig="stepper" data-trace="F06" data-label-mode="fill" data-max-steps="5" class="fig-h540" style="width: 520px">
+      <div class="graph"></div>
+    </div>
+    <div class="readouts">
+      <div class="stat"><span class="k">Step</span><span data-readout="step"></span></div>
+      <div class="stat"><span class="k">Fill added</span><span data-readout="fill"></span></div>
+      <div class="stat"><span class="k">Bag size</span><span data-readout="bag"></span></div>
+      <div class="stat"><span class="k">Width so far</span><span data-readout="width"></span></div>
+      <div class="spark-wrap"><svg class="spark"></svg></div>
+      <div class="small" style="grid-column: 1 / 3">6×6 grid. Label = the fill a vertex would add now. Corners go first: their two neighbours are not adjacent.</div>
+    </div>
+  </div>
+  <div class="fragment math-anchor">
+    \[ v^\star=\arg\min_v\ \fillin(v),\qquad \fillin(v)=\#\{\{a,b\}\subseteq N(v): a\not\sim b\} \]
+    Greedy and fast, looks two steps ahead, no guarantee. In the pipeline: QXTools <code>min_fill</code> on the index graph.
+  </div>
+  <aside class="notes">
+    MinFill counts, for every live vertex, the edges its elimination would add, and takes the smallest. Ties here: smaller degree, then a seeded
+    random value (data/F06.json, seed 0). The paper's MinFill plan is QXTools min_fill_contraction_plan; our Python port reproduces all of the
+    release's MinFill plans, including Julia's tie order (src/notes/deviations.md, Phase 3). MinFill is also the baseline every speedup is measured
+    against.
+  </aside>
+</section>
+
+<section id="q11">
+  <div class="act-label">3 · Generators · 2 of 7</div>
+  <h2>FlowCutter: balanced cuts by max-flow, then nested dissection</h2>
+  <div data-fig="flowcutter" data-trace="F18" data-stride="4" class="fig-h480"></div>
+  <div class="fc-readout"></div>
+  <div class="fragment math-anchor">
+    Max-flow from \(S\) to \(T\) gives a minimum cut; the smaller side grows and the flow continues, so every cut on the way is recorded:
+    small cuts first, balanced ones later. A balanced cut becomes a separator that is eliminated <b>last</b>, and both halves are cut again (nested dissection).
+  </div>
+  <aside class="notes">
+    Hamann and Strasser, "Graph bisection with Pareto optimization" (ALENEX 2016; ACM JEA 2018). Source = top-left corner, target = bottom-right,
+    four cuts per click: purple source side, teal target side, coral current cut. The cut sizes grow while balance improves; the last cut, the
+    anti-diagonal, splits the grid in half. The PACE 2017 submission (Strasser, 2nd in the heuristic track) wraps this in nested dissection: the
+    separators of the recursion are the bags of a tree decomposition. In the pipeline QXTools starts the binary on the index graph, stops it with
+    SIGTERM after 10 s and reads the best decomposition; with none, it falls back to MinFill. Our version recomputes the flow each step
+    (traces/flowcutter_lite.py). Data: data/F18.json.
+  </aside>
+</section>
+
+<section id="q12">
+  <div class="act-label">3 · Generators · 3 of 7</div>
+  <h2>Girvan–Newman: cut the bond that most shortest paths use, repeat</h2>
+  <div data-fig="gn" data-trace="F20" data-stride="2" class="fig-h420"></div>
+  <div class="gn-readout"></div>
+  <div class="fragment math-anchor">
+    \[ c_B(e)=\sum_{\{s,t\}}\frac{\sigma_{st}(e)}{\sigma_{st}} \]
+    Read bottom-up, the split tree is a contraction plan: here max rank <b class="acc" data-bind="F20:tree_max_rank"></b>, where the best tree reaches
+    <b data-bind="F20:opt_max_rank"></b>. Communities, not width, are the objective.
+  </div>
+  <aside class="notes">
+    Girvan and Newman (PNAS 2002): remove the edge with the highest betweenness, recompute, repeat; components split into communities.
+    Two removals per click; the dendrogram on the right gains a node at each split. Unlike the others it works on the tensor graph and never
+    builds an elimination order of the index graph directly: the reverse removal order is used as the bond order (src/qctn/plans/girvan_newman.py).
+    O(m²n), so the paper has no GN plan for the largest circuits. Data: data/F20.json (two wheels joined by two bridges).
+  </aside>
+</section>
+
+<section id="q13">
+  <div class="act-label">3 · Generators · 4 of 7</div>
+  <h2>Tamaki: width is a maximum, so fix the widest bag</h2>
+  <div class="cols c-wide-left">
+    <div>
+      <div data-fig="tdimprove" data-trace="F22" class="fig-h480"></div>
+      <div class="td-readout"></div>
+    </div>
+    <div style="font-size: 0.64em; padding-top: 30px">
+      <p>Start: a random elimination order on the 5×5 grid, width <b data-bind="F22:start_width"></b>.</p>
+      <p>Repeat: take the widest bag (coral) and its neighbours in the tree, decompose that region exactly (purple), splice it back.</p>
+      <p>Width <span data-bind="F22:states.0.width"></span> → <span data-bind="F22:states.2.width"></span> →
+        <span data-bind="F22:states.4.width"></span> → <b class="acc" data-bind="F22:final_width"></b> = tw(5×5).</p>
+    </div>
+  </div>
+  <div class="fragment math-anchor">
+    Anytime: it keeps improving until SIGTERM, then prints its best decomposition. Winner of the PACE 2017 heuristic track.
+  </div>
+  <aside class="notes">
+    Tamaki et al. (Meiji), TCS-Meiji/PACE2017-TrackA, Java, tw.heuristic.MainDecomposer. Only the widest bag decides the width, so improving
+    anything else is wasted: the solver re-solves the subtree around the widest bag with exact treewidth, exact pathwidth and a greedy heuristic in
+    turn. Ours is an educational version (traces/td.py): region = widest bag and its tree neighbours, solved exactly by subset DP; three rounds
+    take the width from 8 to 5. It is randomised, so its plans in the release can't be regenerated exactly (seed and version unknown).
+    Data: data/F22.json.
+  </aside>
+</section>
+
+<section id="q14">
+  <div class="act-label">3 · Generators · 5 of 7</div>
+  <h2>Jdrasil: many randomised greedy orders, keep the best, then search</h2>
+  <div data-fig="runs" data-trace="Q03" class="fig-h480"></div>
+  <div class="fragment math-anchor">
+    <span data-bind="Q03:runs.length"></span> greedy runs with random tie-breaking: widths <span data-bind="Q03:width_range.0"></span>–<span data-bind="Q03:width_range.1"></span>,
+    best kept: <b class="acc" data-bind="Q03:best_width"></b>. Jdrasil then applies safe reductions and a local search on the order until SIGTERM.
+    On our random circuit (10 s) its decomposition gives the cheapest tree: log₂ cost <b data-bind="S44:rows.jdrasil.tree_log2cost"></b>.
+  </div>
+  <aside class="notes">
+    Jdrasil (Bannach, Berndt, Ehlers; Java, jdrasil.Heuristic): reduction rules (simplicial and almost-simplicial vertices), an upper bound from
+    repeated greedy eliminations (min-degree, min-fill) with random ties, then stochastic greedy permutations and local search on the order,
+    printing its best decomposition on SIGTERM. Shown: only the randomised-restarts idea, on a 6×8 grid; runs 1–4 MinFill, 5–8 MinDegree, seeds
+    0–7 (data/Q03.json). Ties alone move the width between 6 and 8. The verdict line is the main deck's: 10 s, 3 seeds on the talk's circuit
+    (data/S44.json). In the reproduction its plans don't match the release's (randomised; seed not stated).
+  </aside>
+</section>
+
+<section id="q15">
+  <div class="act-label">3 · Generators · 6 of 7</div>
+  <h2>minfill_mrs: MinFill with a fixed rule for ties</h2>
+  <div class="cols">
+    <div class="fig panel-fig">
+      <div class="panel-title">MinFill, random ties (seed <span data-bind="Q04:meta.seed"></span>)</div>
+      <div data-fig="stepper" data-trace="Q04" data-label-mode="fill" data-radius="15" data-stride="2" data-shared-steps class="fig-h360"><div class="graph"></div></div>
+      <div class="readouts mini">
+        <div class="stat"><span class="k">Bag size</span><span data-readout="bag"></span></div>
+        <div class="stat"><span class="k">Width so far</span><span data-readout="width"></span></div>
+      </div>
+    </div>
+    <div class="fig panel-fig">
+      <div class="panel-title">minfill_mrs (Jégou–Kanso–Terrioux)</div>
+      <div data-fig="stepper" data-trace="Q05" data-label-mode="fill" data-radius="15" data-stride="2" data-shared-steps class="fig-h360"><div class="graph"></div></div>
+      <div class="readouts mini">
+        <div class="stat"><span class="k">Bag size</span><span data-readout="bag"></span></div>
+        <div class="stat"><span class="k">Width so far</span><span data-readout="width"></span></div>
+      </div>
+    </div>
+  </div>
+  <div class="fragment math-anchor">
+    Simplicial vertices first (they add no fill); otherwise min fill, ties broken by the smallest
+    \[ \max\Big(\deg v,\ \max_{u\in N(v)} \deg u - 1\Big),\ \text{then } \deg v,\ \text{then the vertex number.} \]
+    Random ties give width <span data-bind="Q04:seed_range.0"></span>–<span data-bind="Q04:seed_range.1"></span> over <span data-bind="Q04:seed_widths.length"></span> seeds; the rule gives
+    <b class="acc" data-bind="Q05:width"></b>, every time.
+  </div>
+  <aside class="notes">
+    Read from the source (td-mrs/minfill_mrs at the pinned commit; neighbor_future_degree_tie_break_policy.cpp): the "neighbour future degree"
+    of a tied candidate is the largest live degree among it and its neighbours after its removal. Re-implemented in traces/mrs.py; the width
+    matches the binary on this graph (tests/test_short.py). Graph: networkx gnm_random_graph(14, 26, seed 24), the first small graph we found
+    where the rule beats an unlucky tie; two eliminations per click. The rule is not better in general: on the Petersen graph it gives 5 where some
+    random ties give 4. What it buys is determinism: in the reproduction, minfill_mrs regenerates every non-netcon plan of the release.
+    Data: data/Q04.json, data/Q05.json.
+  </aside>
+</section>
+
+<section id="q16">
+  <div class="act-label">3 · Generators · 7 of 7</div>
+  <h2>minfillbg_mrs: build the bags top-down, one component at a time</h2>
+  <div class="cols c-wide-left">
+    <div>
+      <div data-fig="bggrow" data-trace="Q06" data-stride="6" class="fig-h480"></div>
+      <div class="bg-readout"></div>
+    </div>
+    <div style="font-size: 0.62em; padding-top: 20px">
+      <p><b>1.</b> First bag: the vertex with the least fill and its neighbours.</p>
+      <p><b>2.</b> For each component left over (teal), its neighbourhood in the parent bag is the separator (purple): make it a clique,
+        run MinFill on the component, and take the clique that contains the separator as the new bag (coral).</p>
+      <p><b>3.</b> Repeat inside what remains. Grey: already in a bag.</p>
+      <p class="fragment">7×7 grid: width <b class="acc" data-bind="Q06:width"></b> from <b data-bind="Q06:n_bags"></b> bags, where MinFill reaches
+        <b data-bind="Q06:minfill_width"></b>.</p>
+    </div>
+  </div>
+  <div class="fragment math-anchor">
+    Not anytime: stopped after <span data-bind="Q06:stopped.after"></span> bags, each remaining component becomes <b>one</b> bag
+    (largest <span data-bind="Q06:stopped.largest_dump"></span> vertices, width <span data-bind="Q06:stopped.width"></span>).
+    That is the near-trivial decomposition seen when the pipeline's 10 s limit hits, and the plan falls back to MinFill.
+  </div>
+  <aside class="notes">
+    Read from the source (td-mrs/minfillbg_mrs; enhanced_heuristic_tree_decomposition.cpp, min_fill_first_cluster_heuristic.cpp,
+    tie_break_min_fill_next_vertices_heuristic.cpp). The decomposition is computed without a global elimination order: components are handled from a
+    stack, each new bag is the elimination clique that contains the separator in a MinFill run on that component. On SIGTERM the signal handler sets
+    a flag, and every remaining component is added to one bag as it is. Re-implemented in traces/mrs.py; widths match the binary on the 7×7 grid
+    (7, against 8 for MinFill and minfill_mrs). Six bags per click. In the release, minfillbg_mrs plans that equal MinFill's are the large networks
+    where the solver ran out of time (src/notes/deviations.md, Phase 3). Data: data/Q06.json.
+  </aside>
+</section>
+
+<section id="q17">
+  <div class="act-label">3 · Generators · shared last step</div>
+  <h2>Every generator ends the same way: an order of bonds becomes a pairwise plan</h2>
+  <div class="cols c-wide-left">
+    <div data-fig="planorder" data-trace="Q02" class="fig-h420"></div>
+    <div>
+      <table class="tbl" style="font-size: 0.6em">
+        <tr><th>bond</th><th>step</th></tr>
+        <tr data-show-at="1"><td>i</td><td><b>I1</b> = A · B</td></tr>
+        <tr data-show-at="2"><td>j</td><td><b>I2</b> = I1 · C</td></tr>
+        <tr data-show-at="3"><td>k</td><td><b>I3</b> = I2 · D, summing k and l together</td></tr>
+        <tr data-show-at="4" class="hl"><td>l</td><td>both ends already in I3: no step, so no I4</td></tr>
+      </table>
+      <p class="small" data-show-at="4" style="margin-top: 16px"><span data-bind="Q02:n_steps"></span> steps for <span data-bind="Q02:order.length"></span> bonds;
+        the gaps in the step names are the skipped bonds.</p>
+    </div>
+  </div>
+  <div class="fragment math-anchor">
+    Tree decompositions (FlowCutter, Tamaki, Jdrasil, both MRS heuristics) are first turned into an order by peeling leaf bags;
+    Girvan–Newman uses its reverse removal order. Then QXTools <code>order_to_contraction_plan</code>: for each bond in turn, contract the two
+    intermediates that hold its ends, unless they are already one.
+  </div>
+  <aside class="notes">
+    This is the step the reproduction reconstructed (src/notes/deviations.md, Phase 3, "One pipeline for all seven"): every plan in the release reads
+    as an elimination order of the bonds turned into pairwise steps named I&lt;i&gt; after the bond's position in the order. Bonds already inside one
+    intermediate are skipped, which leaves gaps in the numbering. Ring network, order i, j, k, l (MinFill's order from slide 7); the last step sums
+    k and l together because both are common to I2 and D. Data: data/Q02.json, from the same plan_from_order as slide 9.
+  </aside>
+</section>

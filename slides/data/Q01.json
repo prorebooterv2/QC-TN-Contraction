@@ -1,0 +1,341 @@
+{
+ "schema": 1,
+ "id": "Q01",
+ "kind": "static",
+ "meta": {
+  "title": "GHZ_3 as a tensor network"
+ },
+ "nodes": {
+  "t1": [
+   130.0,
+   0.0
+  ],
+  "t2": [
+   260.0,
+   110.0
+  ],
+  "t3": [
+   260.0,
+   0.0
+  ],
+  "t4": [
+   390.0,
+   220.0
+  ],
+  "t5": [
+   390.0,
+   110.0
+  ],
+  "t6": [
+   0.0,
+   0.0
+  ],
+  "t7": [
+   0.0,
+   110.0
+  ],
+  "t8": [
+   0.0,
+   220.0
+  ],
+  "t9": [
+   520.0,
+   0.0
+  ],
+  "t10": [
+   520.0,
+   110.0
+  ],
+  "t11": [
+   520.0,
+   220.0
+  ]
+ },
+ "edges": [],
+ "n_qubits": 3,
+ "gates": [
+  {
+   "name": "H",
+   "control": null,
+   "target": 0,
+   "col": 1
+  },
+  {
+   "name": "CX",
+   "control": 0,
+   "target": 1,
+   "col": 2
+  },
+  {
+   "name": "CX",
+   "control": 1,
+   "target": 2,
+   "col": 3
+  }
+ ],
+ "last_col": 4,
+ "tensors": {
+  "t1": {
+   "indices": [
+    "q1\u2032",
+    "q1"
+   ],
+   "gate": "H",
+   "rank": 2
+  },
+  "t2": {
+   "indices": [
+    "q2\u2032",
+    "q2",
+    "v1"
+   ],
+   "gate": "CX target",
+   "rank": 3
+  },
+  "t3": {
+   "indices": [
+    "v1",
+    "q1\u2032\u2032",
+    "q1\u2032"
+   ],
+   "gate": "CX control",
+   "rank": 3
+  },
+  "t4": {
+   "indices": [
+    "q3\u2032",
+    "q3",
+    "v2"
+   ],
+   "gate": "CX target",
+   "rank": 3
+  },
+  "t5": {
+   "indices": [
+    "v2",
+    "q2\u2032\u2032",
+    "q2\u2032"
+   ],
+   "gate": "CX control",
+   "rank": 3
+  },
+  "t6": {
+   "indices": [
+    "q1"
+   ],
+   "gate": "input |0\u27e9",
+   "rank": 1
+  },
+  "t7": {
+   "indices": [
+    "q2"
+   ],
+   "gate": "input |0\u27e9",
+   "rank": 1
+  },
+  "t8": {
+   "indices": [
+    "q3"
+   ],
+   "gate": "input |0\u27e9",
+   "rank": 1
+  },
+  "t9": {
+   "indices": [
+    "q1\u2032\u2032"
+   ],
+   "gate": "output \u27e80|",
+   "rank": 1
+  },
+  "t10": {
+   "indices": [
+    "q2\u2032\u2032"
+   ],
+   "gate": "output \u27e80|",
+   "rank": 1
+  },
+  "t11": {
+   "indices": [
+    "q3\u2032"
+   ],
+   "gate": "output \u27e80|",
+   "rank": 1
+  }
+ },
+ "bonds": [
+  [
+   "t1",
+   "t3",
+   "q1\u2032"
+  ],
+  [
+   "t1",
+   "t6",
+   "q1"
+  ],
+  [
+   "t2",
+   "t5",
+   "q2\u2032"
+  ],
+  [
+   "t2",
+   "t7",
+   "q2"
+  ],
+  [
+   "t2",
+   "t3",
+   "v1"
+  ],
+  [
+   "t3",
+   "t9",
+   "q1\u2032\u2032"
+  ],
+  [
+   "t4",
+   "t11",
+   "q3\u2032"
+  ],
+  [
+   "t4",
+   "t8",
+   "q3"
+  ],
+  [
+   "t4",
+   "t5",
+   "v2"
+  ],
+  [
+   "t5",
+   "t10",
+   "q2\u2032\u2032"
+  ]
+ ],
+ "virtual": [
+  "v1",
+  "v2"
+ ],
+ "index_graph": {
+  "nodes": {
+   "q1\u2032": [
+    195.0,
+    0.0
+   ],
+   "q1": [
+    65.0,
+    0.0
+   ],
+   "q2\u2032": [
+    325.0,
+    110.0
+   ],
+   "q2": [
+    130.0,
+    110.0
+   ],
+   "v1": [
+    260.0,
+    55.0
+   ],
+   "q1\u2032\u2032": [
+    390.0,
+    0.0
+   ],
+   "q3\u2032": [
+    455.0,
+    220.0
+   ],
+   "q3": [
+    195.0,
+    220.0
+   ],
+   "v2": [
+    390.0,
+    165.0
+   ],
+   "q2\u2032\u2032": [
+    455.0,
+    110.0
+   ]
+  },
+  "edges": [
+   [
+    "q1",
+    "q1\u2032"
+   ],
+   [
+    "q1\u2032",
+    "q1\u2032\u2032"
+   ],
+   [
+    "q1\u2032",
+    "v1"
+   ],
+   [
+    "q1\u2032\u2032",
+    "v1"
+   ],
+   [
+    "q2",
+    "q2\u2032"
+   ],
+   [
+    "q2",
+    "v1"
+   ],
+   [
+    "q2\u2032",
+    "q2\u2032\u2032"
+   ],
+   [
+    "q2\u2032",
+    "v1"
+   ],
+   [
+    "q2\u2032",
+    "v2"
+   ],
+   [
+    "q2\u2032\u2032",
+    "v2"
+   ],
+   [
+    "q3",
+    "q3\u2032"
+   ],
+   [
+    "q3",
+    "v2"
+   ],
+   [
+    "q3\u2032",
+    "v2"
+   ]
+  ]
+ },
+ "steps": [
+  "a circuit: H, then two CNOTs, applied to |000\u27e9",
+  "each gate becomes a tensor; a CNOT is split into two tensors joined by a bond v",
+  "the input |0\u27e9 and output \u27e80| on each wire become rank-1 tensors",
+  "each wire segment becomes an index shared by the two tensors it joins",
+  "index graph: one vertex per index, adjacent when a tensor carries both"
+ ],
+ "counts": {
+  "tensors": 11,
+  "gate_tensors": 5,
+  "boundary_tensors": 6,
+  "indices": 10,
+  "virtual": 2,
+  "ig_edges": 13,
+  "chi": 2
+ },
+ "amplitude": {
+  "re": 0.707106781187,
+  "im": 0.0,
+  "abs2": 0.5,
+  "re_txt": "0.7071"
+ }
+}

@@ -1,0 +1,146 @@
+<!-- Short deck, part 5 — results (paper, then reproduction), where the time goes, problems and next steps, thanks (slides 21–25) -->
+
+<section id="q21">
+  <div class="act-label">5 · Results · the paper</div>
+  <h2>The paper: the ranker finds the fastest plan 5× more often than MinFill</h2>
+  <div class="cols c-wide-left">
+    <div data-fig="groupbars" data-trace="P49" data-groups="id,ood" data-group-labels="test circuits (N = 25)|held-out QFT family (N = 62)"
+         data-models="mf_ndcg,random,opt_pair,opt_ndcg" data-model-labels="MinFill first|random|pairwise|NDCG ranker"
+         data-classes="muted,side-b,derived,accent" data-metric="top1" data-reveal="models"></div>
+    <div class="fragment">
+      <table class="tbl" style="font-size: 0.62em">
+        <tr><th>NDCG ranker</th><th class="r">Top-1</th><th class="r">Top-3</th><th class="r">Regret₁</th></tr>
+        <tr><td>test circuits</td><td class="r" data-bind="P49:id.opt_ndcg.top1"></td><td class="r" data-bind="P49:id.opt_ndcg.top3"></td><td class="r" data-bind="P49:id.opt_ndcg.regret1"></td></tr>
+        <tr><td>held-out QFT</td><td class="r" data-bind="P49:ood.opt_ndcg.top1"></td><td class="r" data-bind="P49:ood.opt_ndcg.top3"></td><td class="r" data-bind="P49:ood.opt_ndcg.regret1"></td></tr>
+        <tr><td>V100, no retraining</td><td class="r" data-bind="P49:transfer.opt_ndcg|Volta.top1"></td><td class="r" data-bind="P49:transfer.opt_ndcg|Volta.top3"></td><td class="r" data-bind="P49:transfer.opt_ndcg|Volta.regret1"></td></tr>
+      </table>
+      <p class="small" style="margin-top: 16px">Top-k: the fastest plan is in the first k places. Regret₁ = 1 − Sp(first pick)/Sp(best).</p>
+    </div>
+  </div>
+  <div class="fragment math-anchor">
+    Top-1 on unseen circuits: <b class="acc"><span data-bind="P49:id.opt_ndcg.top1"></span>%</b> against <span data-bind="P49:id.mf_ndcg.top1"></span>% for
+    MinFill first; on the held-out family <span data-bind="P49:ood.opt_ndcg.top1"></span>% against <span data-bind="P49:ood.mf_ndcg.top1"></span>%.
+  </div>
+  <aside class="notes">
+    arXiv 2608.05819 Table 6 (test circuits from the training families, N = 25), Table 7 (QFT family held out, N = 62), Table 11 (A6000-trained
+    models scored on V100 labels, test circuits). "MinFill first" ranks MinFill's plan first and orders the rest by NDCG ranker (mf_ndcg); random is
+    a random order. "5×": 60 / 12. Caveats from the authors: 7 candidates per circuit, one held-out family, two related GPUs. Data: data/P49.json.
+  </aside>
+</section>
+
+<section id="q22">
+  <div class="act-label">5 · Results · our reproduction</div>
+  <h2>Our reproduction: the tables reproduce, but the labels measure overhead</h2>
+  <div class="cols c-wide-right" style="grid-template-columns: 1fr 1.05fr">
+    <div data-fig="ranges" data-trace="R3" data-metric="top1" data-title="Top-1, one model per objective"></div>
+    <div>
+      <ul class="rp-facts" style="font-size: 0.6em">
+        <li class="fragment"><b>Table 6 reproduces exactly</b> with the recipe in the authors' notebook, which combines two models per published row
+          (rounds <span data-bind="R2:rows.opt_ndcg.rounds_k1"></span> and <span data-bind="R2:rows.opt_ndcg.rounds_k3"></span> for opt_ndcg).</li>
+        <li class="fragment"><b>One model, rounds chosen on training data:</b> Top-1 <b class="acc"><span data-bind="R3:by_key.opt_ndcg|id.top1_txt"></span>%</b>
+          on test circuits against <span data-bind="R3:mf_id_top1_txt"></span>% for MinFill first. On the held-out family Top-3 is
+          <span data-bind="R3:by_key.opt_ndcg|ood.top3_txt"></span>%, near random (<span data-bind="R3:random_ood_top3_txt"></span>%).</li>
+        <li class="fragment"><b>What the labels track</b> (<span data-bind="R6:circuits"></span> circuits re-timed on a V100): host-side overhead
+          of the authors' library ranks plans like the labels (mean Spearman <span data-bind="R6:host_pos_txt"></span>), GPU work does not
+          (<span data-bind="R6:gpu_txt"></span>). Supported moderately, not shown.</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">
+    Left: ranges over fold assignments of one model per objective, rounds by grouped 5-fold CV on the 138 training circuits only (data/R3.json,
+    results/t06_t07.csv); the diamonds are the published rows. Table 6 reproduces exactly in Python and with the authors' Julia code (data/R2.json):
+    Notebook 5 scores Top-1/Regret1 on one model and Top-3/Regret3 on another trained for a different number of rounds. The labels result is
+    src/notes/deviations.md Phase 4b (data/R6.json): their library's per-step bookkeeping and the release's mock timings correlate with the labels;
+    einsums alone, our CuPy runs and flop counts don't. Their host, GPU and timing code aren't in the release, so this is not established exactly.
+  </aside>
+</section>
+
+<section id="q23">
+  <div class="act-label">5 · Results · where the time goes</div>
+  <h2>Where a run of the authors' library spends its time</h2>
+  <p class="small" style="margin: 0 0 0.3em">QXTns <code>contract_tn!</code> re-implemented step for step, synchronised after each phase; shares summed over each circuit's plans, on a V100.</p>
+  <div class="cols c-wide-left" style="gap: 28px">
+    <div data-fig="phasebars" data-trace="R7"></div>
+    <div>
+      <ul class="rp-facts">
+        <li><b>Finding each step's indices</b> takes <span data-bind="R7:share_txt.indices"></span>% of the run, <b><code>tensor_data</code></b>, which searches the hyperindex groups across the network, <span data-bind="R7:share_txt.data"></span>%.</li>
+        <li><b>The einsum</b>, the actual contraction, <span data-bind="R7:share_txt.einsum"></span>%.</li>
+        <li><b>On CPU arrays</b> the same call takes <span data-bind="R7:cpu_le_txt"></span>× the GPU time on <span data-bind="R7:cpu_le_n"></span> of <span data-bind="R7:circuits"></span> circuits.</li>
+        <li><b>Little arithmetic:</b> <span data-bind="R7:split_under_2_36"></span> of <span data-bind="R7:split_plans"></span> labelled plans need under \(2^{36}\) flops, about <span data-bind="R7:arith_ms_2_36_txt"></span> ms at the V100's peak;
+          a run takes <span data-bind="R7:run_s_txt"></span> s.</li>
+      </ul>
+      <div class="fragment math-anchor" style="font-size: 0.52em">
+        So a plan's label mostly measures bookkeeping per step, which a ranker can learn from plan structure, but which a faster executor would remove.
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    data/R7.json from results/p4q_timing.csv (Slurm jobs 224832–224835, all 109 release plans of the 17 QASM circuits, ComplexF32 on CuArray,
+    the release's Manifest). Phases of QXTns contract_pair!: finding the contraction indices (network-wide hyperindex groups), tensor_data
+    (fetching each operand's storage for those groups; no operand was ever expanded), the einsum with its synchronisation, and the rest
+    (building the result, updating the bond map). The DJ and portfolio circuits have large hyperindex groups, so bookkeeping per step costs
+    more there and the einsum's share is smallest. Our CuPy executor does this bookkeeping once before timing and runs 7–88× faster on the same plans.
+  </aside>
+</section>
+
+<section id="q24">
+  <div class="act-label">5 · Results · next steps</div>
+  <h2>Problems, and what to do next</h2>
+  <div class="cols">
+    <div style="font-size: 0.58em">
+      <div class="panel-title" style="text-align: left; font-size: 1.25em">Problems</div>
+      <ul class="rp-facts" style="font-size: 1em">
+        <li class="fragment"><b>Labels track host overhead</b>, not GPU work (previous two slides), and repeat timings of identical plans differ: no
+          re-measurement can agree with them beyond a Spearman of about <span data-bind="R8:replicate.mean_txt"></span>.</li>
+        <li class="fragment"><b>Two pictures of one plan.</b> Features use dense ranks; the timed runs used the hyperindex form. One labelled plan needs
+          a rank-<span data-bind="R5:big_dense_rank"></span> tensor dense, rank <span data-bind="R5:big_hyper_rank"></span> with hyperindices.</li>
+        <li class="fragment"><b>Not reproduced:</b> Table 7, and the win rate (<span data-bind="R4:win_ndcg_id_txt"></span>% against
+          <span data-bind="R4:win_ndcg_id_paper"></span>%). Only 7 candidates per circuit and one held-out family.</li>
+      </ul>
+    </div>
+    <div style="font-size: 0.58em">
+      <div class="panel-title" style="text-align: left; font-size: 1.25em">Next</div>
+      <ul class="rp-facts" style="font-size: 1em">
+        <li class="fragment"><b>Approximation for scale.</b> Slice bonds (exact, parallel) or truncate bonds to dimension χ by SVD (approximate):
+          trade fidelity for memory and time, and rank plans on that frontier instead of time alone.</li>
+        <li class="fragment"><b>Quantum information vs contraction cost.</b> The bonds across a cut bound the entanglement it can carry,
+          \( \mathrm{rank}_{\text{Schmidt}} \le \chi^{|\text{cut}|} \). How do a circuit's entanglement and structure set its treewidth, and so its
+          contraction cost?</li>
+        <li class="fragment"><b>Re-label with GPU-bound timings</b>: an executor that does the bookkeeping once, on circuits large enough for
+          arithmetic to dominate; then retrain and ask whether the ranker still beats MinFill.</li>
+      </ul>
+      <div class="fragment" style="width: 470px; margin: 10px auto 0">
+        <div data-fig="graph" data-trace="F17" data-key="tensor_graph" data-shape="square" data-r="15"
+             data-derived="T00,T01,T10,T11" data-side-b="T02,T12" data-accent-edges="p,q"></div>
+        <div class="panel-sub" style="font-size: 1em">a cut crossed by bonds p, q: Schmidt rank ≤ χ²</div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    Problems, from src/notes/release-issues.md: entries 1–4 (labels; data/R6.json, R8.json: the 17 MinFill copies and 12 repeated listings give a
+    noise level of about 10% per plan, so a simulated re-measurement agrees with the labels at mean Spearman 0.57), entry 2 (data/R5.json: pricing
+    call 21, Jdrasil, a netcon plan with a speedup label), and Phase 1 for Table 7 and win rate (data/R4.json).
+    Next: (1) slicing fixes some bonds and sums over their values in independent smaller contractions; truncation keeps the χ largest singular
+    values on a bond, with an error the discarded weight bounds. (2) Across a bipartition of a network whose open legs are split by it, the
+    Schmidt rank of the state is at most the product of the crossing bond dimensions, so entanglement entropy (in bits, χ = 2) is at most the cut
+    size; high entanglement forces wide cuts. Turning this into treewidth bounds for circuit families is the research question.
+    VERIFY: which known results relate entanglement growth in random circuits to treewidth of their networks before quoting any.
+    (3) Our proposal from the reproduction. Figure: the tensor-graph cut of slide 7's main-deck lemma (data/F17.json); the coral bonds are what
+    crosses it.
+  </aside>
+</section>
+
+<section id="q25" class="title-slide">
+  <h2 style="margin-top: 60px">Thank you</h2>
+  <div class="cols c-wide-right">
+    <div style="font-size: 0.75em; padding-top: 40px">
+      <p>Questions?</p>
+      <p class="muted-text">The full deck has deep dives on each generator and the reproduction in detail.</p>
+    </div>
+    <div>
+      <div data-fig="tree" data-trace="F04" data-key="trees.good" data-reveal="merges" data-flag-max="off" class="fig-h420"></div>
+      <div class="panel-sub">((A B)(C D)) → one number</div>
+    </div>
+  </div>
+  <aside class="notes">Three clicks contract the ring to a scalar, the way the talk started.</aside>
+</section>

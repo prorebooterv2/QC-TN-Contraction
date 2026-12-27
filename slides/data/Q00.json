@@ -1,0 +1,53 @@
+{
+ "schema": 1,
+ "id": "Q00",
+ "kind": "static",
+ "meta": {
+  "title": "Roadmap of the short deck"
+ },
+ "nodes": {},
+ "edges": [],
+ "sections": [
+  {
+   "title": "Why order matters",
+   "first": 2,
+   "last": 5,
+   "slides": 4,
+   "minutes": 5,
+   "group": 1
+  },
+  {
+   "title": "Graph concepts",
+   "first": 7,
+   "last": 9,
+   "slides": 3,
+   "minutes": 5,
+   "group": 2
+  },
+  {
+   "title": "Seven plan generators",
+   "first": 10,
+   "last": 17,
+   "slides": 8,
+   "minutes": 9,
+   "group": 3
+  },
+  {
+   "title": "Features and the ranker",
+   "first": 18,
+   "last": 20,
+   "slides": 3,
+   "minutes": 5,
+   "group": 4
+  },
+  {
+   "title": "Results and next steps",
+   "first": 21,
+   "last": 24,
+   "slides": 4,
+   "minutes": 6,
+   "group": 5
+  }
+ ],
+ "total_minutes": 30
+}
