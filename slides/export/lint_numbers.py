@@ -45,13 +45,17 @@ class Lint(HTMLParser):
 
 
 def main():
+    """python export/lint_numbers.py [deck]: the talk deck's slide files by default, another deck's by its name."""
+    import runpy
+    build = runpy.run_path(str(ROOT / "export" / "build_deck.py"))
+    name = sys.argv[1] if len(sys.argv) > 1 else "index"
+    names = build["ORDER"] if name == "index" else build["DECKS"][name][0]
     total = 0
-    files = sorted((ROOT / "deck" / "slides").glob("*.html")) + sorted((ROOT / "deck" / "short").glob("*.html"))
-    for f in files:
+    for f in sorted(ROOT / "deck" / "slides" / f"{n}.html" for n in names):
         p = Lint()
         p.feed(f.read_text())
         for sec, num, ctx in p.hits:
-            print(f"{f.parent.name}/{f.name}:{sec}: {num!r:8} … {ctx}")
+            print(f"{f.name}:{sec}: {num!r:8} … {ctx}")
             total += 1
     print(f"{total} typed numbers to review")
 

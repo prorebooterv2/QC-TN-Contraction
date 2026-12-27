@@ -11,7 +11,6 @@ import pytest
 from traces import fig_short, figures
 
 DATA = figures.DATA
-SHORT = Path(__file__).resolve().parents[2] / "deck" / "short"
 
 
 def load(fid):
@@ -20,11 +19,11 @@ def load(fid):
 
 def short_sections():
     """Top-level slide ids of the short deck, in build order."""
-    from export.build_deck import SHORT_ORDER  # noqa: PLC0415
+    from export.build_deck import DECKS  # noqa: PLC0415
 
     ids = []
-    for part in SHORT_ORDER:
-        f = SHORT / f"{part}.html"
+    for part in DECKS["short"][0]:
+        f = DATA.parent / "deck" / "slides" / f"{part}.html"
         if f.exists():
             ids += re.findall(r'<section[^>]*\bid="(q\d+)"', f.read_text())
     return ids
