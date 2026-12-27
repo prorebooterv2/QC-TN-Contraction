@@ -69,12 +69,24 @@ class RangeHandler(SimpleHTTPRequestHandler):
             remaining -= len(chunk)
 
 
+def deck_lines(root, port):
+    """One line per built deck (deck/*.html except the shell and the example): its URL and <title>."""
+    deck = os.path.join(root, "deck")
+    lines = []
+    for name in sorted(f for f in os.listdir(deck) if f.endswith(".html") and f != "shell.html" and not f.endswith(".example.html")):
+        with open(os.path.join(deck, name), encoding="utf-8") as fh:
+            title = re.search(r"<title>(.*?)</title>", fh.read(4096), re.S)
+        lines.append(f"  http://localhost:{port}/deck/{name:<15} {title.group(1).strip() if title else ''}".rstrip())
+    return lines or ["  no deck built yet: run .venv/bin/python export/build_deck.py, then reload"]
+
+
 def main():
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8001
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     handler = partial(RangeHandler, directory=root)
     with ThreadingHTTPServer(("", port), handler) as httpd:
-        print(f"Serving {root} at http://localhost:{port}/deck/  (Range requests enabled)")
+        print(f"Serving {root} (Ctrl+C stops, S in a deck opens the speaker notes)")
+        print("\n".join(deck_lines(root, port)), flush=True)
         try:
             httpd.serve_forever()
         except KeyboardInterrupt:
