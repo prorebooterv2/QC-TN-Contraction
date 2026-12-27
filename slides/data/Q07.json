@@ -1,0 +1,344 @@
+{
+ "schema": 1,
+ "id": "Q07",
+ "kind": "static",
+ "meta": {
+  "title": "XGBoost on toy ranking groups",
+  "params": {
+   "objective": "rank:ndcg",
+   "eta": 0.3,
+   "max_depth": 2,
+   "min_child_weight": 0,
+   "eval_metric": "ndcg@3",
+   "seed": 0,
+   "base_score": 0.0
+  },
+  "toy": true
+ },
+ "nodes": {},
+ "edges": [],
+ "features": [
+  "max_out_rank",
+  "avg_asym"
+ ],
+ "plans": [
+  {
+   "group": 0,
+   "name": "P1",
+   "max_out_rank": 13.0,
+   "avg_asym": 0.73,
+   "grade": 0
+  },
+  {
+   "group": 0,
+   "name": "P2",
+   "max_out_rank": 8.0,
+   "avg_asym": 0.11,
+   "grade": 1
+  },
+  {
+   "group": 0,
+   "name": "P3",
+   "max_out_rank": 9.0,
+   "avg_asym": 0.39,
+   "grade": 3
+  },
+  {
+   "group": 0,
+   "name": "P4",
+   "max_out_rank": 9.0,
+   "avg_asym": 0.52,
+   "grade": 4
+  },
+  {
+   "group": 0,
+   "name": "P5",
+   "max_out_rank": 9.0,
+   "avg_asym": 0.43,
+   "grade": 2
+  },
+  {
+   "group": 1,
+   "name": "P1",
+   "max_out_rank": 13.0,
+   "avg_asym": 0.59,
+   "grade": 0
+  },
+  {
+   "group": 1,
+   "name": "P2",
+   "max_out_rank": 14.0,
+   "avg_asym": 0.74,
+   "grade": 1
+  },
+  {
+   "group": 1,
+   "name": "P3",
+   "max_out_rank": 12.0,
+   "avg_asym": 0.96,
+   "grade": 2
+  },
+  {
+   "group": 1,
+   "name": "P4",
+   "max_out_rank": 8.0,
+   "avg_asym": 0.28,
+   "grade": 3
+  },
+  {
+   "group": 1,
+   "name": "P5",
+   "max_out_rank": 8.0,
+   "avg_asym": 0.65,
+   "grade": 4
+  },
+  {
+   "group": 2,
+   "name": "P1",
+   "max_out_rank": 10.0,
+   "avg_asym": 0.7,
+   "grade": 4
+  },
+  {
+   "group": 2,
+   "name": "P2",
+   "max_out_rank": 11.0,
+   "avg_asym": 0.29,
+   "grade": 1
+  },
+  {
+   "group": 2,
+   "name": "P3",
+   "max_out_rank": 12.0,
+   "avg_asym": 0.0,
+   "grade": 0
+  },
+  {
+   "group": 2,
+   "name": "P4",
+   "max_out_rank": 11.0,
+   "avg_asym": 0.97,
+   "grade": 2
+  },
+  {
+   "group": 2,
+   "name": "P5",
+   "max_out_rank": 9.0,
+   "avg_asym": 0.3,
+   "grade": 3
+  }
+ ],
+ "trees": [
+  {
+   "feature": "max_out_rank",
+   "threshold": 11.0,
+   "yes": {
+    "feature": "avg_asym",
+    "threshold": 0.39,
+    "yes": {
+     "leaf": -0.005
+    },
+    "no": {
+     "leaf": 0.1638
+    }
+   },
+   "no": {
+    "leaf": -0.1586
+   }
+  },
+  {
+   "feature": "avg_asym",
+   "threshold": 0.52,
+   "yes": {
+    "feature": "max_out_rank",
+    "threshold": 9.0,
+    "yes": {
+     "leaf": -0.0185
+    },
+    "no": {
+     "leaf": -0.1271
+    }
+   },
+   "no": {
+    "feature": "max_out_rank",
+    "threshold": 13.0,
+    "yes": {
+     "leaf": 0.1819
+    },
+    "no": {
+     "leaf": -0.1384
+    }
+   }
+  },
+  {
+   "feature": "max_out_rank",
+   "threshold": 11.0,
+   "yes": {
+    "feature": "avg_asym",
+    "threshold": 0.52,
+    "yes": {
+     "leaf": -0.02
+    },
+    "no": {
+     "leaf": 0.1679
+    }
+   },
+   "no": {
+    "leaf": -0.1373
+   }
+  },
+  {
+   "feature": "max_out_rank",
+   "threshold": 11.0,
+   "yes": {
+    "feature": "avg_asym",
+    "threshold": 0.28,
+    "yes": {
+     "leaf": -0.0758
+    },
+    "no": {
+     "leaf": 0.0945
+    }
+   },
+   "no": {
+    "leaf": -0.1208
+   }
+  }
+ ],
+ "rounds": [
+  {
+   "scores": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "ndcg3": [
+    0.1975,
+    0.1019,
+    0.7473
+   ],
+   "mean_ndcg3": 0.3489
+  },
+  {
+   "scores": [
+    -0.1586,
+    -0.005,
+    0.1638,
+    0.1638,
+    0.1638,
+    -0.1586,
+    -0.1586,
+    -0.1586,
+    -0.005,
+    0.1638,
+    0.1638,
+    -0.1586,
+    -0.1586,
+    -0.1586,
+    -0.005
+   ],
+   "ndcg3": [
+    0.8588,
+    0.9283,
+    0.9522
+   ],
+   "mean_ndcg3": 0.9131
+  },
+  {
+   "scores": [
+    -0.297,
+    -0.0235,
+    0.0367,
+    0.3457,
+    0.0367,
+    -0.297,
+    -0.297,
+    0.0233,
+    -0.0235,
+    0.3457,
+    0.3457,
+    -0.2857,
+    -0.2857,
+    0.0233,
+    -0.1321
+   ],
+   "ndcg3": [
+    1.0,
+    0.975,
+    0.975
+   ],
+   "mean_ndcg3": 0.9833
+  },
+  {
+   "scores": [
+    -0.4343,
+    -0.0435,
+    0.0167,
+    0.5136,
+    0.0167,
+    -0.4343,
+    -0.4343,
+    -0.114,
+    -0.0435,
+    0.5136,
+    0.5136,
+    -0.423,
+    -0.423,
+    -0.114,
+    -0.1521
+   ],
+   "ndcg3": [
+    1.0,
+    1.0,
+    0.975
+   ],
+   "mean_ndcg3": 0.9917
+  },
+  {
+   "scores": [
+    -0.5551,
+    -0.1193,
+    0.1112,
+    0.6081,
+    0.1112,
+    -0.5551,
+    -0.5551,
+    -0.2348,
+    0.051,
+    0.6081,
+    0.6081,
+    -0.5438,
+    -0.5438,
+    -0.2348,
+    -0.0576
+   ],
+   "ndcg3": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mean_ndcg3": 1.0
+  }
+ ],
+ "xgb_ndcg3": [
+  0.9131,
+  0.9833,
+  0.9917,
+  1.0
+ ],
+ "n_groups": 3,
+ "n_plans": 5,
+ "n_rounds": 4
+}

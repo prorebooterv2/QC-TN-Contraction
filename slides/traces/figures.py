@@ -301,10 +301,19 @@ from .fig_repro import BUILDERS as _REPRO     # noqa: E402  (reproduction sectio
 BUILDERS.update(_REPRO)
 from .fig_beyond import BUILDERS as _BEYOND   # noqa: E402  (beyond the paper: whole process, cost model: deck slides 60–67)
 BUILDERS.update(_BEYOND)
+from .fig_short import BUILDERS as _SHORT   # noqa: E402  (short deck, deck/short.html)
+BUILDERS.update(_SHORT)
 
 
 def main(ids):
+    import importlib.util
+
+    from .fig_short import NEEDS
     for fid in ids or BUILDERS:
+        need = NEEDS.get(fid)
+        if need and importlib.util.find_spec(need) is None:
+            print("skipped", f"data/{fid}.json", f"(needs {need}: run with the root .venv)")
+            continue
         BUILDERS[fid]()
         print("wrote", f"data/{fid}.json")
 

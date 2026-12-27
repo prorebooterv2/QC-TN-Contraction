@@ -3,6 +3,7 @@
 //   node export/shots.mjs 2 5 --last      deck slides 2..5, first and last state only
 // Slide numbers are the deck's own (the "h.v" number shown on each slide), so s56-f01.png is deck slide 56. A Manim
 // clip under a slide (press ↓) is saved as e.g. s36v2-f00.png and doesn't shift the numbers after it.
+// PAGE=short.html for the short deck (shots go to export/out/shots-short).
 // Requires the deck to be served:  python3 tools/serve.py 8001  (from slides/); PORT=<n> for another port
 import { chromium } from "playwright";
 import fs from "node:fs";
@@ -11,7 +12,7 @@ const args = process.argv.slice(2);
 const lastOnly = args.includes("--last");
 const nums = args.filter((a) => /^\d+$/.test(a)).map(Number);
 const from = nums[0] || 1, to = nums[1] || nums[0] || 9999;
-const out = "export/out/shots";
+const out = process.env.PAGE && process.env.PAGE !== "index.html" ? `export/out/shots-${process.env.PAGE.replace(".html", "")}` : "export/out/shots";
 fs.mkdirSync(out, { recursive: true });
 
 const browser = await chromium.launch({ executablePath: "/usr/bin/chromium" });
@@ -19,7 +20,7 @@ const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
 const errors = [];
 page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
 page.on("pageerror", (e) => errors.push(String(e)));
-await page.goto(`http://localhost:${process.env.PORT || 8001}/deck/index.html`, { waitUntil: "networkidle" });
+await page.goto(`http://localhost:${process.env.PORT || 8001}/deck/${process.env.PAGE || "index.html"}`, { waitUntil: "networkidle" });
 await page.waitForFunction(() => document.body.dataset.deckReady === "1", null, { timeout: 30000 });
 await page.waitForTimeout(500);
 

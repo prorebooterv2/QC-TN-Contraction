@@ -273,3 +273,31 @@
 .bx-formula { font-size: 0.62em; margin: 0.2em 0 0.4em; }
 .bx-coming { font-size: 0.56em; color: var(--ink-2); margin-top: 0.6em; }
 .reveal table.tbl td.best { background: var(--side-b-soft); font-weight: 600; }
+/* short deck: circuit → tensor network (Q01) */
+.qc-wire { stroke: var(--ink-2); stroke-width: 2; }
+.qc-wire.is-faded { opacity: 0.22; }
+.qc-gate { fill: var(--bg); stroke: var(--ink); stroke-width: 2; }
+.qc-glabel { font: 600 20px var(--font); fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
+.qc-cx { stroke: var(--ink); stroke-width: 2; }
+.qc-dot { fill: var(--ink); }
+.qc-plus { fill: var(--bg); stroke: var(--ink); stroke-width: 2; }
+.qc-ket { font: 500 20px var(--font); fill: var(--ink-2); dominant-baseline: central; }
+.qc-tlabel { font-size: 14px; }
+.qc-ilabel { font-size: 13px; }
+.qc-caption { font: 500 19px var(--font); fill: var(--ink-2); }
+.g-edge.is-derived { stroke: var(--derived); stroke-width: 2; }
+.td-chip { font: 500 15px var(--font); fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
+.td-elim { font-weight: 700; fill: var(--accent-ink); }
+.qc-tag { font: 500 15px var(--font); fill: var(--ink-2); }
+.qc-tag.is-accent { fill: var(--accent-ink); font-weight: 600; }
+.run-dot { fill: var(--surface); stroke: var(--muted-2); stroke-width: 1; }
+.g-node.is-done circle { fill: var(--muted); stroke: var(--muted-2); }
+.bg-readout { font-size: 0.55em; color: var(--ink-2); text-align: center; min-height: 1.4em; }
+.bt-split { font: 600 17px var(--mono); fill: var(--ink); dominant-baseline: central; }
+.bt-leaf { font: 600 17px var(--mono); fill: var(--derived-ink); dominant-baseline: central; }
+.bt-yn { font: 500 15px var(--font); fill: var(--ink-2); }
+.bt-head { font: 600 18px var(--font); fill: var(--ink); }
+.bt-name { font: 600 17px var(--font); fill: var(--ink); }
+.bt-grade { font: 500 15px var(--font); fill: var(--ink-2); }
+.bt-grade.is-best { fill: var(--accent-ink); font-weight: 600; }
+.bt-top { fill: var(--surface); }

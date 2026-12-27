@@ -18,6 +18,9 @@ def load(fid):
 
 @pytest.mark.parametrize("fid", sorted(figures.BUILDERS))
 def test_data_file_is_current(fid):
+    from traces.fig_short import NEEDS
+    if fid in NEEDS:
+        pytest.importorskip(NEEDS[fid])
     on_disk = load(fid)
     assert json.loads(json.dumps(figures.BUILDERS[fid]())) == on_disk
 

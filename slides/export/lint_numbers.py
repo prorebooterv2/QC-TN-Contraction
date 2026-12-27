@@ -46,11 +46,12 @@ class Lint(HTMLParser):
 
 def main():
     total = 0
-    for f in sorted((ROOT / "deck" / "slides").glob("*.html")):
+    files = sorted((ROOT / "deck" / "slides").glob("*.html")) + sorted((ROOT / "deck" / "short").glob("*.html"))
+    for f in files:
         p = Lint()
         p.feed(f.read_text())
         for sec, num, ctx in p.hits:
-            print(f"{f.name}:{sec}: {num!r:8} … {ctx}")
+            print(f"{f.parent.name}/{f.name}:{sec}: {num!r:8} … {ctx}")
             total += 1
     print(f"{total} typed numbers to review")
 

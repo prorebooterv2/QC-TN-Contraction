@@ -1,10 +1,14 @@
-"""build_deck.py — assemble deck/index.html from deck/shell.html and the act files.
+"""build_deck.py — assemble the decks from deck/shell.html and their act files.
 
-    python export/build_deck.py
+    python export/build_deck.py [main|short|all]      (default: all)
 
-Act files are concatenated in the order of ORDER; each holds a run of <section> slides.
+main  → deck/index.html  from deck/slides/<ORDER>.html   (the 60-minute talk)
+short → deck/short.html  from deck/short/<SHORT_ORDER>.html   (the 30-minute version)
+Act files are concatenated in order; each holds a run of <section> slides. Both pages sit in deck/, so they
+share vendor/, js/, css/ and ../data/.
 """
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -20,6 +24,18 @@ CLIPS = {
     "s38": ("M4", "Girvan–Newman's dendrogram becomes a contraction tree", "data/F20.json"),
 }
 
+SHORT_ORDER = ["intro", "graphs", "generators", "ranking", "close"]
+SHORT_CLIPS = {
+    "q01": CLIPS["s01"],
+    "q11": CLIPS["s34"],
+    "q12": CLIPS["s38"],
+}
+
+DECKS = {
+    "main": ("slides", ORDER, CLIPS, "index.html"),
+    "short": ("short", SHORT_ORDER, SHORT_CLIPS, "short.html"),
+}
+
 
 def clip_section(sid, clip, title, src):
     return f"""<section id="{sid}-clip" class="clip-slide" data-title="{title}">
@@ -28,8 +44,8 @@ def clip_section(sid, clip, title, src):
 </section>"""
 
 
-def attach_clips(html: str) -> str:
-    for sid, (clip, title, src) in CLIPS.items():
+def attach_clips(html: str, clips: dict) -> str:
+    for sid, (clip, title, src) in clips.items():
         m = re.search(rf'<section[^>]*\bid="{sid}"', html)
         if not m:
             continue
@@ -39,17 +55,24 @@ def attach_clips(html: str) -> str:
     return html
 
 
-def main():
+def build(name: str) -> None:
+    folder, order, clips, out = DECKS[name]
     shell = (DECK / "shell.html").read_text()
     parts = []
-    for name in ORDER:
-        f = DECK / "slides" / f"{name}.html"
+    for part in order:
+        f = DECK / folder / f"{part}.html"
         if f.exists():
-            parts.append(f"<!-- ===== {name} ===== -->\n" + f.read_text())
-    html = shell.replace("<!-- SLIDES -->", attach_clips("\n".join(parts)))
-    (DECK / "index.html").write_text(html)
-    print(f"deck/index.html: {html.count('<section')} sections from {len(parts)} files")
+            parts.append(f"<!-- ===== {part} ===== -->\n" + f.read_text())
+    html = shell.replace("<!-- SLIDES -->", attach_clips("\n".join(parts), clips))
+    (DECK / out).write_text(html)
+    print(f"deck/{out}: {html.count('<section')} sections from {len(parts)} files")
+
+
+def main(argv):
+    which = argv[0] if argv else "all"
+    for name in (DECKS if which == "all" else [which]):
+        build(name)
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:])

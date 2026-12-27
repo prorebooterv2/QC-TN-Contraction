@@ -39,6 +39,25 @@ Ctrl+C stops the server. Hard-reload (Ctrl+Shift+R) after a rebuild.
 
 Edit slides in `deck/slides/<act>.html`, never `deck/index.html` (generated).
 
+## The short deck (30 minutes)
+
+`deck/short/*.html` → `deck/short.html`: 25 slides that reuse the main deck's traces and renderers, plus traces `Q00`–`Q09`
+(`traces/fig_short.py`, `traces/mrs.py`), renderers in `deck/js/figs/short.js`, numbers asserted in `traces/tests/test_short.py`.
+
+```sh
+.venv/bin/python export/build_deck.py short      # or: all (default), main
+../.venv/bin/python -m traces.figures Q07        # the XGBoost figure needs xgboost, which only the root .venv has
+# http://localhost:8001/deck/short.html
+PAGE=short.html node export/check_steppers.mjs
+PAGE=short.html node export/shots.mjs            # → export/out/shots-short/
+.venv/bin/python export/notes.py short.html      # → export/out/notes-short.md
+npm run pdf:short                                # → export/out/short.pdf
+```
+
+Slides 15–16 re-implement the two Jégou–Kanso–Terrioux heuristics from their source; the tests compare widths with the
+binaries `scripts/setup_solvers.sh` builds (skipped when they aren't built). Run the full test suite with the root `.venv`
+(`../.venv/bin/python -m pytest -q`) so the `qctn` and xgboost cross-checks run too.
+
 ## Check before rehearsal
 
 ```sh

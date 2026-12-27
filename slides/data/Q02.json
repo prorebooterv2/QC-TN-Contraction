@@ -1,0 +1,135 @@
+{
+ "schema": 1,
+ "id": "Q02",
+ "kind": "static",
+ "meta": {
+  "title": "From an elimination order to a pairwise plan"
+ },
+ "nodes": {},
+ "edges": [],
+ "tensor_graph": {
+  "nodes": {
+   "A": [
+    60.0,
+    60.0
+   ],
+   "B": [
+    220.0,
+    60.0
+   ],
+   "C": [
+    220.0,
+    220.0
+   ],
+   "D": [
+    60.0,
+    220.0
+   ]
+  },
+  "bonds": [
+   [
+    "A",
+    "B",
+    "i"
+   ],
+   [
+    "B",
+    "C",
+    "j"
+   ],
+   [
+    "C",
+    "D",
+    "k"
+   ],
+   [
+    "D",
+    "A",
+    "l"
+   ]
+  ]
+ },
+ "order": [
+  "i",
+  "j",
+  "k",
+  "l"
+ ],
+ "steps": [
+  {
+   "index": "i",
+   "skipped": false,
+   "a": "A",
+   "b": "B",
+   "c": "I1",
+   "rank": 2,
+   "groups": {
+    "C": [
+     "C"
+    ],
+    "D": [
+     "D"
+    ],
+    "I1": [
+     "A",
+     "B"
+    ]
+   }
+  },
+  {
+   "index": "j",
+   "skipped": false,
+   "a": "I1",
+   "b": "C",
+   "c": "I2",
+   "rank": 2,
+   "groups": {
+    "D": [
+     "D"
+    ],
+    "I2": [
+     "A",
+     "B",
+     "C"
+    ]
+   }
+  },
+  {
+   "index": "k",
+   "skipped": false,
+   "a": "I2",
+   "b": "D",
+   "c": "I3",
+   "rank": 0,
+   "groups": {
+    "I3": [
+     "A",
+     "B",
+     "C",
+     "D"
+    ]
+   }
+  },
+  {
+   "index": "l",
+   "skipped": true,
+   "groups": {
+    "I3": [
+     "A",
+     "B",
+     "C",
+     "D"
+    ]
+   }
+  }
+ ],
+ "names": [
+  "I1",
+  "I2",
+  "I3"
+ ],
+ "n_steps": 3,
+ "skipped": [
+  "l"
+ ]
+}

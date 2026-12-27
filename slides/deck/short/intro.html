@@ -1,0 +1,138 @@
+<!-- Short deck, part 1 — title, motivation, one circuit as a network, roadmap (slides 1–6) -->
+
+<section class="title-slide" id="q01">
+  <div class="cols c-wide-left">
+    <div>
+      <h1>Finding good contraction orders</h1>
+      <div class="sub">Seven plan generators and a learned ranker for GPU tensor-network simulation: the short version</div>
+      <div class="byline">Victor Liu · November 2026</div>
+      <div class="byline institute">Physics Department, National Taiwan University</div>
+    </div>
+    <div style="margin-top: 140px">
+      <div data-fig="graph" data-trace="F03" data-key="tensor_graph" data-shape="square" data-r="22" class="fig-h420"></div>
+    </div>
+  </div>
+  <aside class="notes">
+    A 30-minute version of the contraction-heuristics talk. One question throughout: in which order should a tensor network be contracted,
+    and can a model learn which of several candidate orders runs fastest on a GPU (arXiv 2608.05819)?
+  </aside>
+</section>
+
+<section id="q02">
+  <div class="act-label">1 · Why order matters</div>
+  <h2>One network, two orders: rank <span data-bind="F04:trees.good.max_rank"></span> against rank <span data-bind="F04:trees.bad.max_rank"></span></h2>
+  <div class="cols">
+    <div>
+      <div class="panel-title">((A B)(C D))</div>
+      <div data-fig="tree" data-trace="F04" data-key="trees.good" data-flag-max="off" class="fig-h420"></div>
+      <div class="panel-sub">max intermediate rank <b class="num" data-bind="F04:trees.good.max_rank"></b> ·
+        total cost <b class="num" data-bind="F04:trees.good.cost"></b></div>
+    </div>
+    <div class="fragment">
+      <div class="panel-title">((A C)(B D))</div>
+      <div data-fig="tree" data-trace="F04" data-key="trees.bad" class="fig-h420"></div>
+      <div class="panel-sub">max intermediate rank <b class="num acc" data-bind="F04:trees.bad.max_rank"></b> ·
+        total cost <b class="num" data-bind="F04:trees.bad.cost"></b></div>
+    </div>
+  </div>
+  <div class="fragment math-anchor">
+    Merging \(A\) and \(B\) with \(m\) legs only on \(A\), \(n\) only on \(B\) and \(k\) shared:
+    \[ \text{step cost} = \chi^{\,m+n+k}, \qquad \text{result rank} = m+n \]
+  </div>
+  <aside class="notes">
+    Four tensors in a ring, same answer, two orders. Contracting neighbours keeps every intermediate at rank 2; contracting opposite corners
+    first is an outer product and creates rank-4 intermediates. With χ = 2: 8 + 8 + 4 = 20 against 16 + 16 + 16 = 48 (data/F04.json).
+    On real circuits the gap is exponential, not a factor of 2.4.
+  </aside>
+</section>
+
+<section id="q03">
+  <div class="act-label">1 · Why order matters</div>
+  <h2>Too many orders to search, and finding the best is NP-hard</h2>
+  <div class="cols c-wide-left">
+    <div data-fig="chart" data-trace="S05" data-key="chart" data-w="820" data-h="440"></div>
+    <div style="font-size: 0.66em; padding-top: 40px">
+      <p>A small random circuit: <b class="num" data-bind="S05:named.circuit.tensors"></b> tensors,
+        <b class="num" data-bind="S05:named.circuit.indices"></b> indices</p>
+      <p><span data-bind="S05:named.circuit.trees_m"></span> × 10<sup data-bind="S05:named.circuit.trees_e"></sup> contraction trees,<br>
+         <span data-bind="S05:named.circuit.orders_m"></span> × 10<sup data-bind="S05:named.circuit.orders_e"></sup> elimination orders</p>
+    </div>
+  </div>
+  <div class="fragment math-anchor">
+    <span class="theorem-name">Markov–Shi (2008).</span> The best contraction cost is exponential in the treewidth of the index graph:
+    \[ \cc(G) = \tw\big(L(G)\big). \]
+    <span class="theorem-name">Arnborg–Corneil–Proskurowski (1987).</span> Deciding \(\tw(G) \le k\) is NP-complete.
+  </div>
+  <aside class="notes">
+    n indices have n! elimination orders; n tensors have (2n−3)!! contraction trees (data/S05.json; the circuit is the main deck's seeded
+    3×4 brickwork circuit, traces/circuits.py). Markov and Shi: contraction complexity equals the treewidth of the line graph, which is the
+    index graph of the next slides (SIAM J. Comput. 38(3), 2008, Prop. 4.2). Exact search is out, so everyone uses heuristics.
+  </aside>
+</section>
+
+<section id="q04">
+  <div class="act-label">1 · Why order matters</div>
+  <h2>Equal width, different plans: so rank several, don't trust one</h2>
+  <div class="cols c3">
+    <div><div class="panel-title">cheapest (seed <span data-bind="S21:plans.cheapest.seed"></span>)</div>
+      <div data-fig="bars" data-trace="S21" data-key="plans.cheapest" data-y="c" data-profile="on" data-yscale="14" data-xlabel="step" data-ylabel="c = m+n+k" data-w="480" data-h="300"></div>
+      <div class="panel-sub">log₂ cost <b data-bind="S21:plans.cheapest.log2cost"></b></div></div>
+    <div><div class="panel-title">costliest (seed <span data-bind="S21:plans.costliest.seed"></span>)</div>
+      <div data-fig="bars" data-trace="S21" data-key="plans.costliest" data-y="c" data-profile="on" data-yscale="14" data-xlabel="step" data-ylabel="c = m+n+k" data-w="480" data-h="300"></div>
+      <div class="panel-sub">log₂ cost <b data-bind="S21:plans.costliest.log2cost"></b></div></div>
+    <div><div class="panel-title">most lopsided (seed <span data-bind="S21:plans.most lopsided.seed"></span>)</div>
+      <div data-fig="bars" data-trace="S21" data-key="plans.most lopsided" data-y="c" data-profile="on" data-yscale="14" data-xlabel="step" data-ylabel="c = m+n+k" data-w="480" data-h="300"></div>
+      <div class="panel-sub">mean shape imbalance <b data-bind="S21:plans.most lopsided.avg_asym"></b></div></div>
+  </div>
+  <div class="small" style="text-align: center">MinFill with <span data-bind="S21:n_total"></span> tie-break seeds: <span data-bind="S21:n_same"></span> plans share max rank
+    <span data-bind="S21:max_rank"></span>, yet log₂ cost spans <span data-bind="S21:log2cost_range.0"></span>–<span data-bind="S21:log2cost_range.1"></span>.</div>
+  <div class="fragment math-anchor">
+    \[ \text{runtime} \neq f(\width): \quad \text{runtime} = F\big(\{(m_i, n_i, k_i)\}_i,\ \text{hardware}\big) \]
+    The paper's idea: generate several plans with different heuristics, then let a model rank them.
+  </div>
+  <aside class="notes">
+    Our measurement, not the paper's (data/S21.json): 200 MinFill plans for the circuit that differ only in tie-breaking. Most share the same
+    max rank, but the per-step work profile differs, and so does the total cost. The paper states the point qualitatively ("plans with similar
+    theoretical complexity may perform very differently", abstract), which motivates ranking a pool of candidates.
+  </aside>
+</section>
+
+<section id="q05">
+  <div class="act-label">1 · Why order matters</div>
+  <h2>A circuit becomes a tensor network</h2>
+  <div class="cols c-wide-left">
+    <div data-fig="circuit" data-trace="Q01" class="fig-h540"></div>
+    <div style="font-size: 0.64em; padding-top: 30px">
+      <p data-show-at="1">A one-qubit gate is a rank-2 tensor. A CNOT is split by an SVD into two tensors joined by a bond
+        <span class="acc">v</span> of dimension <b data-bind="Q01:counts.chi"></b>, its operator Schmidt rank.</p>
+      <p data-show-at="2">Inputs \(|0\rangle\) and outputs \(\langle 0|\) are rank-1 tensors: <b data-bind="Q01:counts.boundary_tensors"></b> of them.</p>
+      <p data-show-at="3"><b data-bind="Q01:counts.tensors"></b> tensors, <b data-bind="Q01:counts.indices"></b> indices.
+        The network is closed, so contracting it gives one number.</p>
+      <p data-show-at="4">The index graph has <b data-bind="Q01:counts.indices"></b> vertices and <b data-bind="Q01:counts.ig_edges"></b> edges.
+        All seven generators work on this graph.</p>
+    </div>
+  </div>
+  <div class="fragment math-anchor" style="text-align: center">
+    For \(C = \mathrm{CX}_{23}\,\mathrm{CX}_{12}\,H_1\): \(\displaystyle \langle 000|\,C\,|000\rangle = \sum_{\text{all indices}} \prod_{t} T_t = \tfrac{1}{\sqrt 2} \approx\)
+    <span class="num" data-bind="Q01:amplitude.re_txt"></span>
+  </div>
+  <aside class="notes">
+    The conversion is the one the paper's toolchain uses (QXTools convert_to_tnc, re-implemented in qctn.tn.build; traces/fig_short.py mirrors it):
+    gates numbered t1, t2, … in circuit order, a two-qubit gate split by SVD into a target half and a control half with a virtual bond,
+    then one input and one output tensor per qubit. Wire indices are primed every time a gate touches the wire: q1, q1′, q1′′.
+    The amplitude is computed in Python by contracting the 11 tensors with one einsum and checked against a statevector simulation
+    (tests/test_short.py). Index graph: two indices are adjacent when one tensor carries both; this is the line graph of the tensor graph.
+    Data: data/Q01.json.
+  </aside>
+</section>
+
+<section id="q06">
+  <div class="act-label">Roadmap</div>
+  <h2>Roadmap: from a graph problem to a learned ranker</h2>
+  <div data-fig="roadmap" data-trace="Q00" style="margin-top: 80px"></div>
+  <aside class="notes">
+    Five parts, about <span data-bind="Q00:total_minutes"></span> minutes. The graph language (index graph, elimination, tree decompositions);
+    the seven generators the paper uses, one slide each, and how each order becomes a plan; the features and the XGBoost ranker; then the
+    paper's results, what our reproduction found, and what to do next.
+  </aside>
+</section>

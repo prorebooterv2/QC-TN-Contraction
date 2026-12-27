@@ -1,0 +1,87 @@
+<!-- Short deck, part 4 — features, how XGBoost works, how the ranker is trained (slides 18–20) -->
+
+<section id="q18">
+  <div class="act-label">4 · Features and the ranker</div>
+  <h2>Features: a step is a matrix product, a plan is a list of them</h2>
+  <div class="cols" style="grid-template-columns: 1fr 1.35fr">
+    <div>
+      <div class="panel-title">The costliest step of a MinFill plan (step <span data-bind="S47:step"></span> of <span data-bind="S47:n_steps"></span>)</div>
+      <div data-fig="gemm" data-trace="S47" class="fig-h360"></div>
+      <div class="panel-sub">m = <b data-bind="S47:m"></b>, n = <b data-bind="S47:n"></b>, k = <b data-bind="S47:k"></b> ·
+        c = <b data-bind="S47:c"></b>, p = <b data-bind="S47:p"></b>, d = <b data-bind="S47:d"></b></div>
+    </div>
+    <div class="fragment">
+      <div class="panel-title">The paper's <span data-bind="P50:n_features"></span> plan features: what each model kept</div>
+      <div data-fig="features" data-trace="P50" data-mode="status"></div>
+      <div class="panel-sub">purple: both models · teal: one model · struck out: discarded</div>
+    </div>
+  </div>
+  <div class="fragment math-anchor">
+    \[ \text{step } i:\ \big(2^{m_i}\times 2^{k_i}\big)\cdot\big(2^{k_i}\times 2^{n_i}\big),\quad c_i=m_i+n_i+k_i,\quad p_i=m_i+n_i,\quad d_i=\tfrac{|m_i-n_i|}{m_i+n_i+\varepsilon} \]
+    Plan features are maxima, means and cost-weighted means of these. All <span data-bind="P50:n_discarded"></span> discarded ones are cost totals
+    (max cost, total flops, …): the models keep step shapes.
+  </div>
+  <aside class="notes">
+    Every pairwise contraction is a matrix product after reshaping: m legs only on A, n only on B, k summed (all bonds dimension 2).
+    c is the work exponent (flops ≈ 2^(1+c)), p the output size exponent, k the reduction length, d the shape imbalance
+    (arXiv 2608.05819 Eqs. 5–9). Plan-level features aggregate them over the steps, weighted toward the expensive ones, in five blocks (Table 2).
+    Feature selection (Sec. 5.3) dropped 4 of 18, all from the cost block; std_cost is only in opt_ndcg, costw_red_rank only in opt_pair; each
+    model keeps 13. The features are computed from the plan alone, with no GPU run. Data: data/S47.json, data/P50.json.
+  </aside>
+</section>
+
+<section id="q19">
+  <div class="act-label">4 · Features and the ranker</div>
+  <h2>How XGBoost ranks: add small trees until the order is right</h2>
+  <div data-fig="boost" data-trace="Q07" class="fig-h480"></div>
+  <div class="fragment math-anchor">
+    \[ f(x) = \sum_{t=1}^{T} \eta\, \mathrm{tree}_t(x), \qquad \mathrm{tree}_{t} \approx \text{a Newton step on } \sum_{\text{circuit}}\ \sum_{i \succ j} \log\!\big(1+e^{-(f(x_i)-f(x_j))}\big) \]
+    Each tree splits on features and adds a small score; plans are compared only within their own circuit.
+  </div>
+  <aside class="notes">
+    Gradient-boosted trees: the model is a sum of shallow regression trees. Each round fits one tree to the gradient (and curvature) of a ranking
+    loss: for every pair of plans of the same circuit where i should come before j, the logistic loss of the score difference. rank:ndcg
+    (LambdaMART) weights each pair by how much swapping the two would change NDCG; rank:pairwise (RankNet) weights all pairs equally.
+    Toy data, not the paper's (data/Q07.json): three circuits of five plans, two features named after real ones, grades from a hidden rule;
+    xgboost 2.1.4, rank:ndcg, depth 2, eta 0.3, base score 0. One tree per click; the scores and NDCG@3 under each column are recomputed in Python
+    from the dumped trees and agree with xgboost's own ndcg@3 (tests/test_short.py).
+  </aside>
+</section>
+
+<section id="q20">
+  <div class="act-label">4 · Features and the ranker</div>
+  <h2>How it is trained: plans in, one order per circuit out</h2>
+  <div class="cols">
+    <div style="font-size: 0.6em">
+      <p><b>One row per plan:</b> its <span data-bind="P50:n_per_model"></span> features (z-scored), computed from the plan alone.</p>
+      <p><b>One group per circuit:</b> up to 7 plans. Groups are split, never their plans:
+        <span data-bind="P49:split.development"></span> circuits to train, <span data-bind="P49:split.test_id"></span> to test,
+        <span data-bind="P49:split.ood_qft"></span> of a held-out family (QFT).</p>
+      <p class="fragment"><b>Label:</b> measured speedup over the circuit's MinFill plan, \(y = \log(1 + T_{\text{MinFill}}/T_{\text{plan}})\),
+        then replaced by its rank within the circuit, 0 for the slowest:</p>
+      <table class="tbl fragment" style="font-size: 0.95em">
+        <tr><th>label y</th><td data-bind="Q09:labels" data-fmt="list"></td></tr>
+        <tr><th>grade</th><td data-bind="Q09:label_grades" data-fmt="list"></td></tr>
+      </table>
+      <p class="fragment" style="margin-top: 14px"><b>Output:</b> a score per plan; only the order inside a circuit is used. The plan ranked first is run.</p>
+    </div>
+    <div class="fragment" style="font-size: 0.6em">
+      <p><b>NDCG@3:</b> how good the first three places are. The model's top three have grades <span data-bind="Q09:top3" data-fmt="list"></span>:</p>
+      <table class="tbl" style="font-size: 0.95em">
+        <tr><th>place r</th><th class="r">1</th><th class="r">2</th><th class="r">3</th><th class="r">sum</th></tr>
+        <tr><td>model: \((2^g-1)/\log_2(r+1)\)</td><td class="r" data-bind="Q09:dcg_terms.0"></td><td class="r" data-bind="Q09:dcg_terms.1"></td><td class="r" data-bind="Q09:dcg_terms.2"></td><td class="r" data-bind="Q09:dcg"></td></tr>
+        <tr><td>ideal: grades <span data-bind="Q09:ideal_top3" data-fmt="list"></span></td><td class="r" data-bind="Q09:idcg_terms.0"></td><td class="r" data-bind="Q09:idcg_terms.1"></td><td class="r" data-bind="Q09:idcg_terms.2"></td><td class="r" data-bind="Q09:idcg"></td></tr>
+        <tr class="total"><td colspan="4">NDCG@3 = DCG / IDCG</td><td class="r acc" data-bind="Q09:ndcg3"></td></tr>
+      </table>
+      <p style="margin-top: 14px"><b>opt_ndcg</b>: rank:ndcg, pairs weighted by |ΔNDCG| (LambdaMART). <b>opt_pair</b>: rank:pairwise, all pairs equal (RankNet).
+        Both are tuned by grouped 5-fold cross-validation on NDCG@3.</p>
+    </div>
+  </div>
+  <aside class="notes">
+    The paper's protocol (Sec. 5.1–5.4) and the release's code (src/qctn/rank/train.py follows it): the label is log(1 + Sp) with Sp the MinFill
+    plan's time over this plan's time; before training the code replaces it by its rank within the circuit (invperm(sortperm(bloc)) .- 1), so only
+    the order of the speedups reaches the model, not their size. The label row here is illustrative (data/Q09.json). NDCG@3 uses the gain 2^g − 1
+    and the discount log2(r + 1), as XGBoost's ndcg@3: putting the best plan anywhere but first costs most, because its gain sits at the
+    undiscounted place. The two models differ in objective, hyperparameters and one feature.
+  </aside>
+</section>

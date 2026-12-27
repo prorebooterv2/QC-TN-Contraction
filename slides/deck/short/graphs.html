@@ -1,0 +1,93 @@
+<!-- Short deck, part 2 — the graph concepts the generators need (slides 7–9) -->
+
+<section id="q07">
+  <div class="act-label">2 · Graph concepts</div>
+  <h2>Contracting a bond = eliminating a vertex of the index graph</h2>
+  <div class="cols">
+    <div>
+      <div class="panel-title">Tensor graph: tensors are vertices, bonds are edges</div>
+      <div data-fig="graph" data-trace="F03" data-key="tensor_graph" data-shape="square" data-r="20" class="fig-h360"></div>
+    </div>
+    <div>
+      <div class="panel-title">Index graph: indices are vertices</div>
+      <div data-fig="stepper" data-trace="F03" data-label-mode="name" data-max-steps="1" data-radius="16" class="fig-h360">
+        <div class="graph"></div>
+      </div>
+      <div class="panel-sub">Eliminating \(i\) joins its neighbours \(j\) and \(l\): the dashed fill edge is the new tensor \(T(l, j)\)</div>
+    </div>
+  </div>
+  <div class="fragment math-anchor">
+    \[ T_{lj} \;=\; \sum_{i} A_{li}\, B_{ij} \qquad\Longleftrightarrow\qquad \text{delete vertex } i,\ \text{connect its neighbours } N(i)=\{j,l\} \]
+  </div>
+  <aside class="notes">
+    Two pictures of the same ring of four tensors. In the index graph two indices are adjacent when one tensor carries both.
+    Summing over i merges A and B into T(l, j): in the index graph i disappears and its neighbours j and l become adjacent, because T carries both.
+    The new edge is called fill. So an order of the indices is a contraction plan. Data: data/F03.json.
+  </aside>
+</section>
+
+<section id="q08">
+  <div class="act-label">2 · Graph concepts</div>
+  <h2>The elimination game: width of an order, treewidth of a graph</h2>
+  <div class="fig">
+    <div data-fig="stepper" data-trace="F06_ring" data-label-mode="fill" data-radius="16" class="fig-h420" style="width: 460px">
+      <div class="graph"></div>
+    </div>
+    <div class="readouts">
+      <div class="stat"><span class="k">Step</span><span data-readout="step"></span></div>
+      <div class="stat"><span class="k">Fill added</span><span data-readout="fill"></span></div>
+      <div class="stat"><span class="k">Bag size</span><span data-readout="bag"></span></div>
+      <div class="stat"><span class="k">Width so far</span><span data-readout="width"></span></div>
+      <div class="stat" style="grid-column: 1 / 3"><span class="k">log₂ total cost (χ = 2)</span><span data-readout="log2cost"></span></div>
+      <div class="small" style="grid-column: 1 / 3">Label = fill a vertex would add. Coral: eliminated now. Purple ring: its bag. Dashed: fill.</div>
+    </div>
+  </div>
+  <div class="fragment math-anchor">
+    \[ \mathrm{bag}_t=\{v_t\}\cup N_t(v_t), \qquad \width(\pi)=\max_t |N_t(v_t)|, \qquad \tw(G)=\min_\pi \width(\pi) \]
+    A step costs \(\chi^{|\mathrm{bag}_t|}\) and leaves a tensor of size \(\chi^{|N_t(v_t)|}\).
+  </div>
+  <aside class="notes">
+    Pick a vertex, connect all its remaining neighbours, delete it. The edges it adds are its fill. The bag is the vertex and its neighbours
+    at that moment: every index one summation touches. The width of an order is the largest neighbourhood met; the treewidth is the best width
+    over all orders. Every generator in this talk is a way of picking a low-width order. Rule shown: MinFill, ties by degree then a seeded
+    random value (seed 0, data/F06_ring.json).
+  </aside>
+</section>
+
+<section id="q09">
+  <div class="act-label">2 · Graph concepts</div>
+  <h2>An elimination order is a tree decomposition</h2>
+  <div class="cols" style="grid-template-columns: 1fr 1fr">
+    <div class="fig panel-fig">
+      <div class="panel-title">MinFill on the GHZ index graph</div>
+      <div data-fig="stepper" data-trace="Q08" data-label-mode="name" data-radius="19" data-shared-steps class="fig-h360"><div class="graph"></div></div>
+      <div class="readouts mini">
+        <div class="stat"><span class="k">Bag size</span><span data-readout="bag"></span></div>
+        <div class="stat"><span class="k">Width so far</span><span data-readout="width"></span></div>
+      </div>
+    </div>
+    <div>
+      <div class="panel-title">Its bags, joined into a tree</div>
+      <div data-fig="tdtree" data-trace="Q08" data-shared-steps class="fig-h420"></div>
+      <div class="panel-sub">a bag's parent is the bag of its first neighbour to go</div>
+    </div>
+  </div>
+  <div class="fragment math-anchor">
+    <span class="theorem-name">Definition (tree decomposition).</span> A tree \(T\) with a bag \(B_t \subseteq V(G)\) at every node \(t\), such that
+    \[ \text{(i)}\ \textstyle\bigcup_t B_t = V(G); \qquad \text{(ii)}\ \forall\, uv \in E(G)\ \exists\, t:\ \{u,v\} \subseteq B_t; \qquad \text{(iii)}\ \forall\, v \in V(G):\ \{t : v \in B_t\}\ \text{is connected in } T. \]
+    \[ \width(T,\{B_t\}) = \max_t |B_t| - 1, \qquad \tw(G) = \min_{(T,\{B_t\})} \width(T,\{B_t\}) \]
+  </div>
+  <div class="fragment math-anchor">
+    Here \(\width(\pi)\) = <b data-bind="Q08:width"></b>, and no tensor of the plan has rank above <b data-bind="Q08:plan.max_rank"></b>:
+    \(\ \operatorname{rank}(\text{result}_t) \le |N_t(v_t)| \le \width(\pi)\).
+  </div>
+  <aside class="notes">
+    Each step of the elimination writes down one bag, {v} plus its neighbours at that moment. Linking every bag to the bag of the neighbour
+    eliminated first gives a tree, and the three conditions hold: every vertex has its own bag; for an edge uv, whichever goes first has the
+    other as a neighbour; and because a vertex's neighbourhood becomes a clique, a vertex in one bag is also in its parent, so its bags are connected.
+    Conversely, peeling leaf bags of any tree decomposition gives an order of no larger width (QXGraphDecompositions order_from_tree_decomposition).
+    So MinFill, which outputs an order, and the PACE solvers, which output tree decompositions, search the same space.
+    Width bounds rank: when index v is summed, the merged tensor's open indices are among v's neighbours, so the largest intermediate has rank
+    at most the width (here both are 2, with χ = 2 a tensor of 4 numbers). Data: data/Q08.json (bags, tree layout, and the plan the order gives).
+  </aside>
+</section>
