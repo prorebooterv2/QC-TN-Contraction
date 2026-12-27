@@ -23,8 +23,12 @@ sh export/render_clips.sh                     # optional: Manim clips → deck/m
 ```sh
 .venv/bin/python export/build_deck.py         # after every edit of deck/slides/*.html or deck/shell.html
 python3 tools/serve.py                        # port 8001; supports Range, so clips are seekable
-# open http://localhost:8001/deck/   (S = speaker notes, F = fullscreen, ←/→ step, ↓ = clip under a slide)
+# open one of the links it prints   (S = speaker notes, F = fullscreen, ←/→ step, ↓ = clip under a slide)
 ```
+
+Colour themes: `D` switches between light and dark, `T` steps through `light`, `paper`, `contrast` (for a weak projector),
+`dark` and `midnight`; `?theme=midnight` in the URL opens a deck with one. The browser remembers the choice. PDFs are light
+unless the URL names a theme. Palettes: `deck/css/theme.css`; every theme keeps coral, purple, teal and grey, because captions name them.
 
 Ctrl+C stops the server. Hard-reload (Ctrl+Shift+R) after a rebuild.
 

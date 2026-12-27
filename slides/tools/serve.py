@@ -85,8 +85,9 @@ def main():
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     handler = partial(RangeHandler, directory=root)
     with ThreadingHTTPServer(("", port), handler) as httpd:
-        print(f"Serving {root} (Ctrl+C stops, S in a deck opens the speaker notes)")
-        print("\n".join(deck_lines(root, port)), flush=True)
+        print(f"Serving {root} (Ctrl+C stops)")
+        print("\n".join(deck_lines(root, port)))
+        print("Keys in a deck: S speaker notes, F fullscreen, D dark mode, T next colour theme, ? all keys", flush=True)
         try:
             httpd.serve_forever()
         except KeyboardInterrupt:

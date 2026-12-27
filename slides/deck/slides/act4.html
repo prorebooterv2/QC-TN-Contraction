@@ -13,7 +13,7 @@
     <div><div class="panel-title">Tamaki</div><div data-fig="plantree" data-trace="F23" data-key="plans.Tamaki.tree" data-cmin="2" data-cmax="14" class="fig-h420"></div>
       <div class="panel-sub">rank <b data-bind="F23:plans.Tamaki.max_rank"></b> · log₂ cost <b data-bind="F23:plans.Tamaki.log2cost"></b><br>depth <span data-bind="F23:plans.Tamaki.depth"></span> · critical path <span data-bind="F23:plans.Tamaki.critical_path"></span></div></div>
   </div>
-  <div class="panel-sub">node colour = step exponent c = m + n + k (light → dark); coral = the plan's most expensive steps</div>
+  <div class="panel-sub">node colour = step exponent c = m + n + k (faint → strong); coral = the plan's most expensive steps</div>
   <div class="fragment math-anchor">
     \[ \text{total work } W=\sum_i 2^{c_i}, \qquad \text{critical path } C=\max_{\text{root-to-leaf } \gamma}\ \sum_{i\in\gamma} 2^{c_i} \qquad (\log_2 \text{ shown}) \]
   </div>
