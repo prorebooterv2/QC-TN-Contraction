@@ -1,8 +1,9 @@
-<!-- Progress deck: after the reproduction (its own deck, deck/progress.html; slides 1–12, backups 13–16).
-     A report of 15 to 20 minutes for a reader who knows the reproduction. One message per title, one figure, at most
+<!-- Progress deck: after the reproduction (its own deck, deck/progress.html; slides 1–14, backups 15–18).
+     A report of about 20 minutes for a reader who knows the reproduction. One message per title, one figure, at most
      three short lines; protocol, sources and caveats are in the speaker notes. Traces: R7, X4, X5, X7, X8, X10–X13, X16
      (as in the talk deck), X19 (the gate-order plan), X20 (the memory limit's split), X21 (the idea round, hand-entered:
-     notes/idea-facts.md), X22 (the paper's circuits on our own plans). Renderers: js/figs/progress.js, and gateorder,
+     notes/idea-facts.md), X22 (the paper's circuits on our own plans), X23 (dense and
+     hyperindex form). Renderers: js/figs/progress.js, and gateorder,
      picks, byn and noiseladder of js/figs/beyond.js. -->
 
 <section class="title-slide pg" id="p01">
@@ -17,9 +18,10 @@
     </div>
   </div>
   <aside class="notes">
-    Fifteen to twenty minutes on what happened after the reproduction of arXiv 2608.05819 was closed. Twelve slides: where
-    we stood (2), what we built (3), three results on the paper's circuits (4 to 6), larger circuits and the gate-order plan
-    (7 to 9), two ideas from the idea round (10, 11), summary and questions (12). Backups: noise levels, the cost
+    About twenty minutes on what happened after the reproduction of arXiv 2608.05819 was closed. Fourteen slides:
+    where we stood (2), what we built (3), the two forms a tensor is stored in (4, 5), three results on the paper's circuits
+    (6 to 8), larger circuits and the gate-order plan (9 to 11), two ideas from the idea round (12, 13), summary and
+    questions (14). Backups: noise levels, the cost
     function's limits, memory, the ranked idea list.
   </aside>
 </section>
@@ -86,6 +88,88 @@
 </section>
 
 <section class="pg" id="p04">
+  <h2>Two forms of one network: a diagonal gate turns two indices into one</h2>
+  <div class="pg-forms">
+    <div data-fig="pgform" data-trace="X23" data-part="circuit"></div>
+    <div>
+      <div class="pg-form-t">One qubit through H, T, H: the amplitude of 0</div>
+      <div>\( T = \begin{pmatrix} 1 &amp; 0 \\ 0 &amp; e^{i\pi/4} \end{pmatrix} \)</div>
+    </div>
+    <div data-fig="pgform" data-trace="X23" data-part="dense"></div>
+    <div>
+      <div class="pg-form-t"><b>Dense form</b>: every entry stored, one axis per index</div>
+      <div>\( \sum_{a,b} H_{0a}\,T_{ab}\,H_{b0} = \tfrac12\big(1 + 0 + 0 + e^{i\pi/4}\big) \)</div>
+    </div>
+    <div data-fig="pgform" data-trace="X23" data-part="hyper"></div>
+    <div>
+      <div class="pg-form-t"><b>Hyperindex form</b>: \(T_{ab} = t_a\,\delta_{ab}\), so \(b = a\)</div>
+      <div>\( \sum_{a} H_{0a}\,t_a\,H_{a0} = \tfrac12\big(1 + e^{i\pi/4}\big) \)</div>
+    </div>
+  </div>
+  <div class="pg-formula">Same amplitude, <span class="num" data-bind="X23:example.hyper_terms"></span> terms instead of
+    <span class="num" data-bind="X23:example.dense_terms"></span>. <b>Hyperindex</b>: one index standing for several equal
+    ones; it can join three or more tensors.</div>
+  <aside class="notes">
+    Dense form: every entry is stored, zeros included, and a step is one tensordot, a matrix product over the shared
+    indices. T changes the phase of 0 and 1 but never turns one into the other, so its off-diagonal entries are zero, known
+    in advance: with δ the Kronecker delta, the sum over b of t_a δ_ab v_b is t_a v_a. Two numbers t = (1, e^(iπ/4)) replace
+    four. In the last sum a appears three times, once per tensor it touches: the junction in the lowest picture. An
+    ordinary index joins two tensors and disappears when they are contracted; a hyperindex may have to stay. T on a
+    vector as a step: dense ab,b->a, hyperindex a,a->a (multiplied entry by entry, a kept).
+    Axes per gate tensor, dense to hyperindex, for the gates as usually written (X23, diagonal_groups in
+    src/qctn/execute/tensors.py): T 2 to 1; H 2 to 2, it mixes 0 and 1, so merging stops there; the control half of a CNOT
+    3 to 1, its target half 3 to 3; each half of a CZ 3 to 2. Two-qubit gates are split by an SVD into two halves joined by a
+    bond, hence 3 axes. In the authors' matrix convention the two halves of a CNOT swap roles.
+  </aside>
+</section>
+
+<section class="pg" id="p05">
+  <h2>Why we need both: hyperindex does less arithmetic, dense is faster on small tensors</h2>
+  <div class="pg-body is-even">
+    <table class="pg-tbl">
+      <tr><th></th><th class="r">dense</th><th class="r">hyperindex</th></tr>
+      <tr><td>one step</td><td class="r">tensordot</td><td class="r">einsum</td></tr>
+      <tr><td>multiply-adds, QFT <span data-bind="X23:counts.0.qubits"></span></td><td class="r" data-bind="X23:counts.0.dense.flops_txt"></td><td class="r best" data-bind="X23:counts.0.hyper.flops_txt"></td></tr>
+      <tr><td>multiply-adds, random 4×4</td><td class="r" data-bind="X23:counts.1.dense.flops_txt"></td><td class="r best" data-bind="X23:counts.1.hyper.flops_txt"></td></tr>
+      <tr><td>largest tensor, QFT <span data-bind="X23:counts.0.qubits"></span></td><td class="r" data-bind="X23:counts.0.dense.max_txt"></td><td class="r best" data-bind="X23:counts.0.hyper.max_txt"></td></tr>
+      <tr><td>time, benchmark plans</td><td class="r best">1</td><td class="r"><span data-bind="X23:bench.ratio_txt"></span>×</td></tr>
+      <tr><td>time, gate order, <span data-bind="X23:gate.small.qubits_txt"></span> qubits</td><td class="r best"><span data-bind="X23:gate.small.range_txt"></span>×</td><td class="r">1</td></tr>
+      <tr><td>time, gate order, <span data-bind="X23:gate.large.qubits_txt"></span> qubits</td><td class="r"><span data-bind="X23:gate.large.range_txt"></span>×</td><td class="r best">1</td></tr>
+      <tr><td>compiling one plan</td><td class="r best"><span data-bind="X23:compile.dense_txt"></span> s</td><td class="r"><span data-bind="X23:compile.hyper_txt"></span> s</td></tr>
+    </table>
+    <div>
+      <ul class="pg-lines">
+        <li><b>Why:</b> the authors' library stores hyperindex form; the paper describes dense. One labelled plan needs
+          rank <span class="num" data-bind="R5:big_dense_rank"></span> dense, <span class="num" data-bind="R5:big_hyper_rank"></span>
+          with hyperindices.</li>
+        <li><b>Where:</b> when a plan is compiled, and in the cost function. Planning sees plain indices.</li>
+        <li class="is-key">Our main results use the hyperindex form.</li>
+      </ul>
+      <div class="pg-def">Limits of the hyperindex form: it depends on the gates' values, and einsum takes at most
+        <span data-bind="X23:max_labels"></span> labels per step.</div>
+    </div>
+  </div>
+  <aside class="notes">
+    Why both: QXTns, the authors' library, stores tensors in hyperindex form, so reproducing their runs needs it; the paper
+    describes dense pairwise matrix products. Evidence that the labelled runs weren't dense (release-issues entry 2): pricing
+    call 21 with Jdrasil's plan has a label but needs a rank-55 dense intermediate; in hyperindex form its largest stored
+    tensor has rank 19.
+    Where: diagonal_groups (src/qctn/execute/tensors.py) finds the axes along which a gate is diagonal; compile_plan(...,
+    hyper=True) (execute/executor.py) merges equal indices over the whole network, reduces the gate tensors and writes one
+    einsum per step, hyper=False one tensordot; the cost function (src/qctn/cost) prices the two calls separately. The
+    planning code uses plain bonds only (plans/qxtools.py). In hyperindex form 62% of the steps of the release's plans sum
+    over nothing: they are element-wise products.
+    The table: counts are MinFill's plans of a 10-qubit QFT and a 4x4 random circuit of depth 20, computed, not timed; on
+    that random circuit the largest tensor is the same in both forms (16,384 elements). Benchmark plans: 470 plan records
+    (313 distinct plans) timed in both forms on a V100, median ratio. Gate order: the reference networks, range over the networks of the ratio, one
+    session; at 21 qubits dense takes 1.2 to 1.4 times as long. Compiling: medians.
+    Likely reason dense wins on small tensors: launching a step dominates there, and an einsum costs more to launch than a
+    tensordot. This hasn't been profiled. The gate-value dependence: a random circuit's form changes with the gate draw,
+    so we fix the seed.
+  </aside>
+</section>
+
+<section class="pg" id="p06">
   <h2>The paper's circuits: planning takes as long as hundreds of contractions</h2>
   <div class="pg-body">
     <div data-fig="pgbars" data-trace="X22" data-max="35" data-step="10"
@@ -110,7 +194,7 @@
   </aside>
 </section>
 
-<section class="pg" id="p05">
+<section class="pg" id="p07">
   <h2>Predicting seconds: the cost function's pick is as good as the timing noise allows</h2>
   <div class="pg-body">
     <div data-fig="picks" data-trace="X10" data-rows="flops|cv,paper_ndcg|cv,cm|cv,res_order|cv" data-regret="off" data-caption="short"></div>
@@ -134,7 +218,7 @@
   </aside>
 </section>
 
-<section class="pg" id="p06">
+<section class="pg" id="p08">
   <h2>What to run instead: MinFill plus one fast generator</h2>
   <div class="pg-body">
     <div data-fig="byn" data-trace="X11" data-series="fc1,all7"></div>
@@ -149,7 +233,7 @@
   <aside class="notes">
     The figure: total time (planning plus N contractions of every circuit) over the same with MinFill alone, 229
     circuits; below the line at 1 the strategy has paid back. Both strategies pick with the cost function, which is why
-    all seven break even at 835 here and not at the oracle's 799 of slide 4. MinFill plus FlowCutter with a 1 s limit
+    all seven break even at 835 here and not at the oracle's 799 of slide 6. MinFill plus FlowCutter with a 1 s limit
     saves 19.1% of the MinFill time against 24.2% for all seven (79% of it) and costs 1.06 s of planning per circuit at
     the median against 32.1 s. Overhead: the seconds a strategy spends beyond MinFill's own planning, on planning and on
     selecting (compiling the plans and evaluating the cost function), summed over the circuits: 302 s against 10,101 s,
@@ -158,7 +242,7 @@
   </aside>
 </section>
 
-<section class="pg" id="p07">
+<section class="pg" id="p09">
   <h2>Larger circuits: choosing among the seven pays after about fifty contractions</h2>
   <div class="pg-body">
     <div data-fig="pgbars" data-trace="X19" data-max="3000" data-step="1000"
@@ -179,7 +263,7 @@
   </div>
   <aside class="notes">
     We swept 5,101 networks of the catalog's families and kept the 49 whose MinFill plan fits the card, takes a second
-    or more and spends it in large steps (47 random-circuit grids, 2 random circuits). Numbers on slides 7 to 9 are from
+    or more and spends it in large steps (47 random-circuit grids, 2 random circuits). Numbers on slides 9 to 11 are from
     one session, g1, which timed MinFill's plan, the best of seven and the gate-order plan back to back: MinFill 122.3 s
     for one pass, best of seven 66.3 s, planning 2,859 s. The reference session that timed all seven generators' plans
     gave 118.9 s, 63.6 s and 47%; it is on the talk deck's slides. Girvan–Newman ran with a 300 s limit and is counted
@@ -189,7 +273,7 @@
   </aside>
 </section>
 
-<section class="pg" id="p08">
+<section class="pg" id="p10">
   <h2>A plan none of the seven finds: contract the circuit in gate order</h2>
   <div class="pg-body">
     <div data-fig="pgsweep" data-trace="X19"></div>
@@ -218,7 +302,7 @@
   </aside>
 </section>
 
-<section class="pg" id="p09">
+<section class="pg" id="p11">
   <h2>Where a planner is needed: gate order is mostly fastest up to
     <span data-bind="X19:crossover.below"></span> qubits, one of the seven from <span data-bind="X19:crossover.above"></span></h2>
   <div class="pg-body">
@@ -245,7 +329,7 @@
   </aside>
 </section>
 
-<section class="pg" id="p10">
+<section class="pg" id="p12">
   <h2>Idea: approximate the contraction? It buys fidelity, not an amplitude</h2>
   <div class="pg-body is-even">
     <div data-fig="pgfidelity" data-trace="X21"></div>
@@ -275,7 +359,7 @@
   </aside>
 </section>
 
-<section class="pg" id="p11">
+<section class="pg" id="p13">
   <h2>Idea: exact first. Most networks behind the memory limit need no approximation</h2>
   <div class="pg-body">
     <div data-fig="pgwall" data-trace="X20"></div>
@@ -305,7 +389,7 @@
   </aside>
 </section>
 
-<section class="pg" id="p12">
+<section class="pg" id="p14">
   <h2>Summary, options, and questions</h2>
   <div class="pg-three">
     <div>

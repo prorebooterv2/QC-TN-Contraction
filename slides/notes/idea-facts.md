@@ -2,7 +2,7 @@
 
 In December 2026 three AI workers (Claude sessions) looked at approximate contraction from three angles (random projections and
 sampling; representation: simplification, precision, sparsity; deterministic low rank), wrote a proposal each and
-reviewed the other two. This file lists the numbers the progress deck (`deck/slides/progress.html`, slides 10, 11 and
+reviewed the other two. This file lists the numbers the progress deck (`deck/slides/progress.html`, slides 12, 13 and
 backup B4) takes from that round, as `paper-facts.md` does for the paper.
 
 **The scripts and outputs behind these numbers are not in the repository.** The proposals and reviews are working
@@ -14,7 +14,7 @@ Numbers on the same slides that do come from tracked tables are not listed here:
 the memory limit (trace X20, `results/bl_sweep.csv`) and everything about the gate-order plan (trace X19,
 `results/bl_res_gate_order*.csv`).
 
-## Random projection on a cut (slide 10)
+## Random projection on a cut (slide 12)
 
 | Number | Origin | Measured or counted | Caveat |
 |---|---|---|---|
@@ -26,10 +26,10 @@ the memory limit (trace X20, `results/bl_sweep.csv`) and everything about the ga
 | Fidelity 0.0153, 0.0615, 0.252, 0.499 for 1/64, 1/16, 1/4, 1/2 of the slices | same proposal, measurements: all 4,096 outputs of RQC 3x4 depth 32 (12 qubits), time cut, D = 4,096, mean of 8 draws | measured on a CPU; prediction m/D | one 12-qubit circuit |
 | Gaussian sketch of m rows: fidelity m/(m + D) (0.0159, 0.0592, 0.202, 0.334, 0.500 for m = 64 … 4,096) | same table | measured on a CPU | in the trace, not on a slide |
 
-What the lemma does give (speaker notes of slide 10): for quantities of order one, such as an expectation value, R
+What the lemma does give (speaker notes of slide 12): for quantities of order one, such as an expectation value, R
 is of order one and 1/eta² rows suffice whatever D is.
 
-## Exact alternatives (slide 11, backup B4)
+## Exact alternatives (slide 13, backup B4)
 
 | Number | Origin | Measured or counted | Caveat |
 |---|---|---|---|

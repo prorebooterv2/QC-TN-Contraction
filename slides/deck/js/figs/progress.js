@@ -30,6 +30,31 @@
     return { length: 0, render() {} };
   };
 
+  /* <div data-fig="pgform" data-trace="X23" data-part="circuit|dense|hyper"></div>
+     <0|H T H|0> as a circuit, as a dense tensor graph (indices b and a) and in hyperindex form (one index a on three
+     tensors). A drawing: square = gate, round = tensor; the indices that T joins are in accent. */
+  global.Figs.pgform = (box, t, opt) => {
+    const part = opt.part, hyper = part === "hyper", y = 62, X = [40, 210, 380, 550, 720], r = 32;
+    const names = { circuit: "The circuit H, T, H", dense: "Tensor graph, dense form: indices b and a", hyper: "Tensor graph, hyperindex form: one index a on three tensors" };
+    const svg = svgFor(box, 0, 0, 760, hyper ? 190 : 116, names[part]);
+    el("line", { x1: X[0], y1: y, x2: X[4], y2: y, class: "pg-wire" }, svg);
+    if (part !== "circuit") {
+      el("line", { x1: X[1], y1: y, x2: X[3], y2: y, class: "pg-index" }, svg);
+      if (hyper) {
+        el("line", { x1: X[2], y1: y, x2: X[2], y2: 150, class: "pg-index" }, svg);
+        el("circle", { cx: X[2], cy: y, r: 9, class: "pg-joint" }, svg);
+        text(svg, X[2], y - 28, "a", "pg-ix", { "text-anchor": "middle" });
+      } else [["b", X[1]], ["a", X[2]]].forEach(([s, x]) => text(svg, x + 85, y - 16, s, "pg-ix", { "text-anchor": "middle" }));
+    }
+    ["0", "H", "T", "H", "0"].forEach((s, i) => {
+      const cy = hyper && i === 2 ? 152 : y, cls = `pg-ten${i === 2 ? " is-t" : i % 4 === 0 ? " is-end" : ""}`;
+      if (part === "circuit" && i % 4) el("rect", { x: X[i] - r, y: y - r, width: 2 * r, height: 2 * r, rx: 5, class: cls }, svg);
+      else el("circle", { cx: X[i], cy, r: i % 4 ? r : 28, class: cls }, svg);
+      text(svg, X[i], cy, hyper && i === 2 ? "t" : s, "pg-tl", { "text-anchor": "middle", ...mid });
+    });
+    return { length: 0, render() {} };
+  };
+
   /* <div data-fig="pgphases" data-trace="R7"></div>
      One thin stacked bar per circuit: the share of a run of the authors' library in each phase. No row labels: the
      picture is that every bar is almost all host-side work. */

@@ -303,12 +303,14 @@ from .fig_beyond import BUILDERS as _BEYOND   # noqa: E402  (beyond the paper: w
 BUILDERS.update(_BEYOND)
 from .fig_short import BUILDERS as _SHORT   # noqa: E402  (short deck, deck/short.html)
 BUILDERS.update(_SHORT)
+from .fig_beyond import NEEDS as _NEEDS_B   # noqa: E402
+from .fig_short import NEEDS as _NEEDS_S    # noqa: E402
+NEEDS = {**_NEEDS_B, **_NEEDS_S}             # builders that need a module the slides' own venv doesn't have
 
 
 def main(ids):
     import importlib.util
 
-    from .fig_short import NEEDS
     for fid in ids or BUILDERS:
         need = NEEDS.get(fid)
         if need and importlib.util.find_spec(need) is None:

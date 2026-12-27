@@ -19,6 +19,8 @@ For the progress deck (deck/progress.html) only:
   X21      the idea round on approximate contraction traces/ideas.py: entered by hand, the one exception to
                                                      "never typed" (notes/idea-facts.md)
   X22      the paper's circuits on our own plans     results/bench_limits_best.csv, bench_table.csv
+  X23      dense and hyperindex form of a network    counted with qctn; bench_table.csv, bl_res_gate_order.csv,
+                                                     fp_overheads.csv
 Every text is formatted from the unrounded value. Where a trace derives a number that the notes don't state in
 the same form, its docstring gives the definition. Registered into figures.BUILDERS.
 """
@@ -1207,4 +1209,69 @@ def X22():
     })
 
 
-BUILDERS = {f.__name__: f for f in [X1, X2, X3, X4, X5, X6, X7, X8, X9, X10, X11, X12, X13, X14, X15, X16, X17, X18, X19, X20, X21, X22]}
+def X23():
+    """Dense and hyperindex form of a network: one axis per index, or one axis per group of equal indices.
+
+    `example`: terms in the two sums for <0|H T H|0>. `axes`: axes of a gate tensor in each form (diagonal_groups, gates as
+    usually written, two-qubit gates split by SVD). `counts`: MinFill's plan compiled in both forms (compile_plan):
+    multiply-adds and the largest tensor; `amplitude_diff` compares the two results. `bench.ratio`: hyperindex / dense time
+    at the median, over the sample's plan records timed in both forms (bench_table.csv; as in ext-benchmark.md, a plan that
+    several generators return counts once per generator: `distinct` plans). `gate`: dense / hyperindex
+    time of the gate-order plan, range over the reference networks (bl_res_gate_order.csv). `compile`: median seconds to
+    compile a plan (fp_overheads.csv)."""
+    import numpy as np
+    from qctn import builders
+    from qctn.execute.executor import LETTERS, compile_plan, contract_plan
+    from qctn.execute.tensors import diagonal_groups, leaf_arrays, split_gate
+    from qctn.plans.generators import generate
+    from qctn.tn import build
+
+    def axes(name, a):
+        groups = diagonal_groups(a)
+        return {"name": name, "dense": a.ndim, "hyper": a.ndim - sum(len(g) - 1 for g in groups)}
+
+    cx = split_gate(np.array([[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 0, 1], [0, 0, 1, 0]], complex))
+    cz = split_gate(np.diag([1, 1, 1, -1]).astype(complex))
+    ax = [axes("T", np.diag([1, np.exp(1j * np.pi / 4)])), axes("H", np.array([[1, 1], [1, -1]]) / np.sqrt(2)),
+          axes("CNOT, control half", cx[0]), axes("CNOT, target half", cx[1]),
+          axes("CZ, first half", cz[0]), axes("CZ, second half", cz[1])]
+    counts = []
+    for name, c in (("QFT, 10 qubits", builders.qft(10)), ("random circuit 4×4, depth 20", builders.rqc(4, 4, 20))):
+        tn = build(c)
+        arrays, steps = leaf_arrays(c, tn), generate(tn, "mf").steps
+        rec, amp = {"name": name, "qubits": c.n_qubits}, []
+        for mode in ("dense", "hyper"):
+            p = compile_plan(tn, steps, hyper=mode == "hyper", arrays=arrays)
+            rec[mode] = {"flops": int(p.flops), "flops_txt": f"{int(p.flops):,}", "max": int(p.max_elements), "max_txt": f"{int(p.max_elements):,}"}
+            amp.append(complex(contract_plan(tn, steps, arrays, hyper=mode == "hyper")))
+        rec["amplitude_diff"] = 0.0 if abs(amp[0] - amp[1]) < 1e-14 else float(abs(amp[0] - amp[1]))       # rounding noise differs by machine
+        counts.append(rec)
+
+    times: dict = {}
+    plan_of: dict = {}
+    for r in _rows("bench_table.csv"):
+        if r["sample"] == "True" and r["timing_status"] == "ok":
+            times.setdefault(r["plan_id"], {})[r["mode"]] = float(r["mean"])
+            plan_of[r["plan_id"]] = (r["circuit"], r["hash"])
+    both = [v["hyper"] / v["dense"] for v in times.values() if len(v) == 2]
+
+    ratios = [(int(r["qubits"]), float(r["dense_over_hyper"])) for r in _rows("bl_res_gate_order.csv") if r["group"] == LC_GROUP and r["dense_over_hyper"]]
+
+    def span(lo, hi):
+        v = [x for q, x in ratios if lo <= q <= hi]
+        return {"qubits_txt": f"{lo} to {hi}" if lo < hi else str(lo), "networks": len(v), "min": round(min(v), 3), "max": round(max(v), 3),
+                "range_txt": f"{min(v):.1f}–{max(v):.1f}"}
+
+    comp = {r["item"]: r["median_s"] for r in _rows("fp_overheads.csv")}
+    return _fig().write_doc("X23", "static", {"title": "Dense and hyperindex form of a network",
+                                              "source": "qctn (counts); results/bench_table.csv, bl_res_gate_order.csv, fp_overheads.csv"}, {
+        "example": {"dense_terms": 4, "hyper_terms": 2}, "axes": ax, "counts": counts,
+        "bench": {"plans": len(both), "distinct": len({plan_of[k] for k, v in times.items() if len(v) == 2}), "ratio": round(statistics.median(both), 4), "ratio_txt": f"{statistics.median(both):.2f}"},
+        "gate": {"small": span(16, 20), "middle": span(21, 21), "large": span(22, 25)},
+        "compile": {"dense_txt": comp["compile one plan (dense)"], "hyper_txt": comp["compile one plan (hyper)"]},
+        "max_labels": len(LETTERS),
+    })
+
+
+NEEDS = {"X23": "qctn"}      # counted with the reproduction's own code: the root .venv has it
+BUILDERS = {f.__name__: f for f in [X1, X2, X3, X4, X5, X6, X7, X8, X9, X10, X11, X12, X13, X14, X15, X16, X17, X18, X19, X20, X21, X22, X23]}
