@@ -1,0 +1,117 @@
+{
+ "schema": 1,
+ "id": "X23",
+ "kind": "static",
+ "meta": {
+  "title": "Dense and hyperindex form of a network",
+  "source": "qctn (counts); results/bench_table.csv, bl_res_gate_order.csv, fp_overheads.csv"
+ },
+ "nodes": {},
+ "edges": [],
+ "example": {
+  "dense_terms": 4,
+  "hyper_terms": 2
+ },
+ "axes": [
+  {
+   "name": "T",
+   "dense": 2,
+   "hyper": 1
+  },
+  {
+   "name": "H",
+   "dense": 2,
+   "hyper": 2
+  },
+  {
+   "name": "CNOT, control half",
+   "dense": 3,
+   "hyper": 1
+  },
+  {
+   "name": "CNOT, target half",
+   "dense": 3,
+   "hyper": 3
+  },
+  {
+   "name": "CZ, first half",
+   "dense": 3,
+   "hyper": 2
+  },
+  {
+   "name": "CZ, second half",
+   "dense": 3,
+   "hyper": 2
+  }
+ ],
+ "counts": [
+  {
+   "name": "QFT, 10 qubits",
+   "qubits": 10,
+   "dense": {
+    "flops": 88228,
+    "flops_txt": "88,228",
+    "max": 2048,
+    "max_txt": "2,048"
+   },
+   "hyper": {
+    "flops": 15372,
+    "flops_txt": "15,372",
+    "max": 1024,
+    "max_txt": "1,024"
+   },
+   "amplitude_diff": 0.0
+  },
+  {
+   "name": "random circuit 4\u00d74, depth 20",
+   "qubits": 16,
+   "dense": {
+    "flops": 1219572,
+    "flops_txt": "1,219,572",
+    "max": 16384,
+    "max_txt": "16,384"
+   },
+   "hyper": {
+    "flops": 900666,
+    "flops_txt": "900,666",
+    "max": 16384,
+    "max_txt": "16,384"
+   },
+   "amplitude_diff": 0.0
+  }
+ ],
+ "bench": {
+  "plans": 470,
+  "distinct": 313,
+  "ratio": 1.7785,
+  "ratio_txt": "1.78"
+ },
+ "gate": {
+  "small": {
+   "qubits_txt": "16 to 20",
+   "networks": 21,
+   "min": 0.454,
+   "max": 0.73,
+   "range_txt": "0.5\u20130.7"
+  },
+  "middle": {
+   "qubits_txt": "21",
+   "networks": 4,
+   "min": 1.249,
+   "max": 1.418,
+   "range_txt": "1.2\u20131.4"
+  },
+  "large": {
+   "qubits_txt": "22 to 25",
+   "networks": 13,
+   "min": 1.932,
+   "max": 1.985,
+   "range_txt": "1.9\u20132.0"
+  }
+ },
+ "compile": {
+  "dense_txt": "0.012",
+  "hyper_txt": "0.044"
+ },
+ "max_labels": 52
+}

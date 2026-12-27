@@ -1,6 +1,8 @@
 """Every number a slide reads from data/*.json is asserted here, and every data file must be
 exactly what the builders produce now (so a stale trace can never reach the deck)."""
+import cmath
 import json
+import math
 import re
 import runpy
 import statistics
@@ -18,7 +20,7 @@ def load(fid):
 
 @pytest.mark.parametrize("fid", sorted(figures.BUILDERS))
 def test_data_file_is_current(fid):
-    from traces.fig_short import NEEDS
+    from traces.figures import NEEDS
     if fid in NEEDS:
         pytest.importorskip(NEEDS[fid])
     on_disk = load(fid)
@@ -1079,17 +1081,23 @@ PROGRESS_SHOWN = {          # every value bound on a progress slide, as the slid
     "p01": {},
     "p02": {"R7:host_txt": "85–98"},
     "p03": {"X7:networks": 254, "X7:timings": 3741, "X4:calibration.seconds_txt": "146"},
-    "p04": {"X22:planning.median_txt": "32.1", "X22:t_mf.median_txt": "0.10", "X22:best.saving_pct_txt": "24.5", "X22:best.break_even_txt": "799"},
-    "p05": {"X5:panels.hyper.median_txt": "4.0", "X10:rows.3.within_txt": "97.2", "X10:ceiling.within_txt": "98.1"},
-    "p06": {"X12:kept_pct_txt": "79", "X12:overhead_pct_txt": "3", "X12:fc1.nstar_txt": "32", "X12:all7.nstar_txt": "835"},
-    "p07": {"X19:counts.networks": 49, "X19:counts.t_mf_min_txt": "1.1", "X19:counts.t_mf_max_txt": "7.7", "X19:by_strategy.best7.saved_txt": "46",
+    "p04": {"X23:example.hyper_terms": 2, "X23:example.dense_terms": 4},
+    "p05": {"X23:counts.0.qubits": 10, "X23:counts.0.dense.flops_txt": "88,228", "X23:counts.0.hyper.flops_txt": "15,372",
+            "X23:counts.1.dense.flops_txt": "1,219,572", "X23:counts.1.hyper.flops_txt": "900,666", "X23:counts.0.dense.max_txt": "2,048",
+            "X23:counts.0.hyper.max_txt": "1,024", "X23:bench.ratio_txt": "1.78", "X23:gate.small.qubits_txt": "16 to 20", "X23:gate.small.range_txt": "0.5–0.7",
+            "X23:gate.large.qubits_txt": "22 to 25", "X23:gate.large.range_txt": "1.9–2.0", "X23:compile.dense_txt": "0.012", "X23:compile.hyper_txt": "0.044",
+            "R5:big_dense_rank": 55, "R5:big_hyper_rank": 19, "X23:max_labels": 52},
+    "p06": {"X22:planning.median_txt": "32.1", "X22:t_mf.median_txt": "0.10", "X22:best.saving_pct_txt": "24.5", "X22:best.break_even_txt": "799"},
+    "p07": {"X5:panels.hyper.median_txt": "4.0", "X10:rows.3.within_txt": "97.2", "X10:ceiling.within_txt": "98.1"},
+    "p08": {"X12:kept_pct_txt": "79", "X12:overhead_pct_txt": "3", "X12:fc1.nstar_txt": "32", "X12:all7.nstar_txt": "835"},
+    "p09": {"X19:counts.networks": 49, "X19:counts.t_mf_min_txt": "1.1", "X19:counts.t_mf_max_txt": "7.7", "X19:by_strategy.best7.saved_txt": "46",
             "X19:by_strategy.best7.breakeven_set_txt": "51", "X22:best.break_even_txt": "799", "X19:by_strategy.best7.never": 12, "X13:gn.limit_s": 30},
-    "p08": {"X19:planning.median_ms_txt": "1.0", "X19:example.best7_over_gate_txt": "4.0", "X19:example.mf_over_gate_txt": "9.0", "X20:gate_fit.qubits": 28},
-    "p09": {"X19:crossover.below": 22, "X19:crossover.above": 24, "X19:small.gate_fastest": 24, "X19:small.networks": 29,
+    "p10": {"X19:planning.median_ms_txt": "1.0", "X19:example.best7_over_gate_txt": "4.0", "X19:example.mf_over_gate_txt": "9.0", "X20:gate_fit.qubits": 28},
+    "p11": {"X19:crossover.below": 22, "X19:crossover.above": 24, "X19:small.gate_fastest": 24, "X19:small.networks": 29,
             "X19:large.seven_fastest": 19, "X19:large.networks": 20, "X19:by_strategy.mf_gate.saved_txt": "54", "X19:by_strategy.best7.saved_txt": "46"},
-    "p10": {"X21:label": "counts and CPU checks, not timed on a GPU", "X21:projection.eta_pct": 10, "X21:projection.rows_over_r": 100},
-    "p11": {"X21:label": "counts and CPU checks, not timed on a GPU", "X20:by_key.gate.share_txt": "83", "X19:frontier.gate_ran": 17, "X19:frontier.gate_only": 10},
-    "p12": {"X22:best.break_even_round_txt": "800", "X12:fc1.nstar_txt": "32", "X19:crossover.below": 22, "X20:by_key.slice.qubits_min": 30},
+    "p12": {"X21:label": "counts and CPU checks, not timed on a GPU", "X21:projection.eta_pct": 10, "X21:projection.rows_over_r": 100},
+    "p13": {"X21:label": "counts and CPU checks, not timed on a GPU", "X20:by_key.gate.share_txt": "83", "X19:frontier.gate_ran": 17, "X19:frontier.gate_only": 10},
+    "p14": {"X22:best.break_even_round_txt": "800", "X12:fc1.nstar_txt": "32", "X19:crossover.below": 22, "X20:by_key.slice.qubits_min": 30},
     "pb1": {"X8:by_level.controls.median_txt": "0.51", "X8:by_level.controls.p95_txt": "2.7", "X8:by_level.sessions.median_txt": "3.5",
             "X8:by_level.sessions.p95_txt": "8.7", "X8:resolution_txt": "2.7"},
     "pb2": {**{f"X19:model.rows.{i}.{k}": v for i, row in enumerate([
@@ -1104,15 +1112,15 @@ PROGRESS_SHOWN = {          # every value bound on a progress slide, as the slid
             "X20:sweep.limit_gb": 13, "X20:gate_fit.qubits": 28},
 }
 PROGRESS_BARS = {           # the bars of the two bar figures: (seconds, text) in the order drawn
-    "p04": [(32.0991, "32.1"), (0.1037, "0.10")],
-    "p07": [(2859, "2,859"), (122.3, "122.3"), (66.3, "66.3")],
+    "p06": [(32.0991, "32.1"), (0.1037, "0.10")],
+    "p09": [(2859, "2,859"), (122.3, "122.3"), (66.3, "66.3")],
 }
 
 
 def test_progress_deck_numbers_and_form():
-    """The progress deck: 12 slides and 4 backups; every shown number is a trace value with the text asserted here."""
+    """The progress deck: 14 slides and 4 backups; every shown number is a trace value with the text asserted here."""
     slides = _progress_slides()
-    assert list(slides) == [f"p{i:02d}" for i in range(1, 13)] + ["pb1", "pb2", "pb3", "pb4"]
+    assert list(slides) == [f"p{i:02d}" for i in range(1, 15)] + ["pb1", "pb2", "pb3", "pb4"]
     root = DATA.parent
     js = "".join(f.read_text() for f in sorted((root / "deck" / "js" / "figs").glob("*.js")))
     for sid, (body, notes) in slides.items():
@@ -1123,7 +1131,7 @@ def test_progress_deck_numbers_and_form():
         else:
             assert shown == PROGRESS_SHOWN[sid], sid
         assert notes or sid == "p01", sid                                            # what to say is in the notes
-        assert len(re.findall(r"<li\b", body.split('class="pg-lines"')[-1].split("</ul>")[0])) <= 3 or sid == "p12", sid
+        assert len(re.findall(r"<li\b", body.split('class="pg-lines"')[-1].split("</ul>")[0])) <= 3 or sid == "p14", sid
         for fig, fid in re.findall(r'data-fig="([^"]+)"\s+data-trace="([^"]+)"', body):
             assert f"Figs.{fig} = " in js and (DATA / f"{fid}.json").exists(), (sid, fig)
         bars = re.search(r'data-bars="([^"]+)"', body)
@@ -1137,15 +1145,35 @@ def test_progress_deck_numbers_and_form():
             assert [t for _, t in got] == [t for _, t in PROGRESS_BARS[sid]], sid
             assert all(abs(a - b) <= 0.05 + 2e-4 * b for (a, _), (b, _) in zip(got, PROGRESS_BARS[sid])), sid
     assert set(PROGRESS_BARS) == {s for s, (b, _) in slides.items() if "data-bars" in b}
-    # slides 10 and 11 and the ranking carry the label; the timed exception is on slide 11
-    assert all('data-bind="X21:label"' in slides[s][0] for s in ("p10", "p11", "pb4"))
-    assert "at the standard limits" in re.sub(r"\s+", " ", slides["p11"][0]) and "Tamaki" in slides["p11"][1]
-    # one session for slides 7 to 9: the gate-order session's numbers, the reference session only in the notes
+    # slides 12 and 13 and the ranking carry the label; the timed exception is on slide 13
+    assert all('data-bind="X21:label"' in slides[s][0] for s in ("p12", "p13", "pb4"))
+    assert "at the standard limits" in re.sub(r"\s+", " ", slides["p13"][0]) and "Tamaki" in slides["p13"][1]
+    # one session for slides 9 to 11: the gate-order session's numbers, the reference session only in the notes
     x19 = load("X19")
     assert x19["by_strategy"]["best7"]["saved_txt"] == "46" != x19["reference"]["saved_txt"] == "47"
-    assert "47" not in re.sub(r"<[^>]+>", "", slides["p07"][0] + slides["p09"][0]) and "47%" in slides["p07"][1]
-    assert "oracle" in slides["p04"][0]                                              # said where "best of seven" first appears
-    assert "Girvan–Newman is counted with a" in slides["p07"][0] and "our choice" in re.sub(r"\s+", " ", slides["p07"][0])
+    assert "47" not in re.sub(r"<[^>]+>", "", slides["p09"][0] + slides["p11"][0]) and "47%" in slides["p09"][1]
+    assert "oracle" in slides["p06"][0]                                              # said where "best of seven" first appears
+    assert "Girvan–Newman is counted with a" in slides["p09"][0] and "our choice" in re.sub(r"\s+", " ", slides["p09"][0])
     # the deck is built next to the talk deck, with its own title
     decks = runpy.run_path(str(root / "export" / "build_deck.py"))["DECKS"]
     assert list(decks) == ["progress", "short"] and decks["progress"][0] == ["progress"]
+
+
+def test_X23_dense_and_hyperindex_form():        # progress deck slides 4, 5
+    d = load("X23")
+    # the amplitude of slide 4, by both sums
+    H, t = [[2 ** -0.5, 2 ** -0.5], [2 ** -0.5, -2 ** -0.5]], [1, cmath.exp(1j * math.pi / 4)]
+    dense = [H[0][a] * (t[a] if a == b else 0) * H[b][0] for a in range(2) for b in range(2)]
+    hyper = [H[0][a] * t[a] * H[a][0] for a in range(2)]
+    assert (len(dense), len(hyper)) == (d["example"]["dense_terms"], d["example"]["hyper_terms"]) and dense[1] == dense[2] == 0
+    assert abs(sum(dense) - (1 + t[1]) / 2) < 1e-12 and abs(sum(hyper) - (1 + t[1]) / 2) < 1e-12
+    assert {a["name"]: (a["dense"], a["hyper"]) for a in d["axes"]} == {
+        "T": (2, 1), "H": (2, 2), "CNOT, control half": (3, 1), "CNOT, target half": (3, 3), "CZ, first half": (3, 2), "CZ, second half": (3, 2)}
+    q, r = d["counts"]
+    assert (q["dense"]["flops"], q["hyper"]["flops"], q["dense"]["max"], q["hyper"]["max"]) == (88228, 15372, 2048, 1024)
+    assert (r["dense"]["flops"], r["hyper"]["flops"], r["dense"]["max"], r["hyper"]["max"]) == (1219572, 900666, 16384, 16384)
+    assert max(c["amplitude_diff"] for c in d["counts"]) < 1e-12           # both forms give the same amplitude
+    assert (d["bench"]["plans"], d["bench"]["distinct"], d["bench"]["ratio_txt"]) == (470, 313, "1.78")
+    g = d["gate"]
+    assert g["small"]["max"] < 1 < g["middle"]["min"] and g["large"]["min"] > 1.8 and g["middle"]["qubits_txt"] == "21"
+    assert g["middle"]["range_txt"] == "1.2–1.4" and g["small"]["networks"] == 21
