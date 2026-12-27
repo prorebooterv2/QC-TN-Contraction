@@ -272,7 +272,7 @@
         [["same", r.same], ["differs", r.differs], ["fallback", r.fallback + r.no_plan]].forEach(([k, n]) => {
           if (n > 0) {
             el("rect", { x: x(acc), y: yc - 11, width: x(acc + n) - x(acc), height: 22, class: `bx-lim bx-lim-${k}` }, svg);
-            if (x(acc + n) - x(acc) > 44) text(svg, (x(acc) + x(acc + n)) / 2, yc, String(n), "c-tick", { "text-anchor": "middle", style: `fill: ${k === "same" ? "#fff" : "var(--ink)"}`, ...mid });
+            if (x(acc + n) - x(acc) > 44) text(svg, (x(acc) + x(acc + n)) / 2, yc, String(n), "c-tick", { "text-anchor": "middle", style: `fill: ${k === "same" ? "var(--on-color)" : "var(--ink)"}`, ...mid });
           }
           acc += n;
         });

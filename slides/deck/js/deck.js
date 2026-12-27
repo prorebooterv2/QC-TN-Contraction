@@ -120,6 +120,7 @@
       },
       plugins: [RevealMath.KaTeX, RevealNotes],
     });
+    window.DeckTheme.bindKeys(Reveal);
     const sync = () => syncSlide(Reveal.getCurrentSlide());
     ["fragmentshown", "fragmenthidden", "slidechanged", "ready", "pdf-ready"].forEach((ev) => Reveal.on(ev, sync));
     document.querySelectorAll(".reveal .slides section").forEach(syncSlide);

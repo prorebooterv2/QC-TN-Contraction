@@ -17,7 +17,7 @@
 .reveal .katex { font-size: 1.05em; }
 .reveal .placeholder { color: var(--ink-2); border: 2px dashed var(--muted); padding: 1em; border-radius: 12px; font-size: 0.7em; }
 .deck-error { color: var(--accent-ink); background: var(--accent-soft); padding: 1em; position: fixed; z-index: 99; font-size: 14px; }
-.bind-missing { background: var(--accent); color: #fff; }
+.bind-missing { background: var(--accent); color: var(--on-color); }
 
 /* ---- layout ---- */
 .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
@@ -137,7 +137,7 @@
 .bar { fill: var(--muted); }
 .bar.is-accent { fill: var(--accent); } .bar.is-derived { fill: var(--derived); } .bar.is-side-b { fill: var(--side-b); } .bar.is-muted { fill: var(--muted-2); }
 .hm-label { font: 500 13px var(--font); fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
-.hm-label.is-dark { fill: #fff; }
+.hm-label.is-dark { fill: var(--bg); }
 .bag-list { display: flex; flex-direction: column; gap: 6px; font-size: 0.62em; }
 .bag { background: var(--surface); border-radius: 6px; padding: 4px 12px; font-family: var(--mono); }
 .bag.is-accent { background: var(--accent-soft); outline: 2px solid var(--accent); }

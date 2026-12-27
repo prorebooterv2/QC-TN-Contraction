@@ -3,12 +3,8 @@
   "use strict";
   const { el, text, svgFor, extent, get } = global.SVG;
   global.Figs = global.Figs || {};
-  const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-  const mix = (a, b, t) => {
-    const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-    const A = rgb(css(a)), B = rgb(css(b));
-    return `rgb(${A.map((x, i) => Math.round(x + (B[i] - x) * t)).join(",")})`;
-  };
+  // mixed by the browser, so it follows a theme change
+  const mix = (a, b, t) => `color-mix(in srgb, var(${b}) ${(100 * Math.min(1, t)).toFixed(1)}%, var(${a}))`;
 
   /* <div data-fig="plantree" data-trace="F23" data-key="plans.MinFill.tree" data-cmax="14">
      Internal nodes coloured by step exponent c (light → dark purple); bottleneck steps (c = max) in coral. */
@@ -22,7 +18,7 @@
     rec.nodes.forEach((n) => {
       const [x, y] = pos[n.id];
       if (n.kind === "leaf") { el("rect", { x: x - 3, y: y - 3, width: 6, height: 6, class: "pt-leaf" }, svg); return; }
-      const fill = n.exp === cmax ? css("--accent") : mix("--derived-soft", "--derived-ink", Math.max(0, (n.exp - lo) / (hi - lo || 1)));
+      const fill = n.exp === cmax ? "var(--accent)" : mix("--derived-soft", "--derived-ink", Math.max(0, (n.exp - lo) / (hi - lo || 1)));
       el("circle", { cx: x, cy: y, r: n.exp === cmax ? 7 : 5.5, fill, class: "pt-node" }, svg);
     });
     return { length: 0, render() {} };

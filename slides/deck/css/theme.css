@@ -14,11 +14,52 @@
   --font: "Inter", "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "JetBrains Mono", "SFMono-Regular", Menlo, monospace;
 }
-[data-theme="dark"] {
-  --ink: #f1efe8; --ink-2: #b4b2a9; --muted: #5f5e5a; --muted-2: #888780;
-  --surface: #2c2c2a; --bg: #1a1a18;
-  --accent-soft: #4a1b0c; --derived-soft: #26215c; --side-b-soft: #04342c;
+/* Themes (js/theme.js: D = light/dark, T = next, ?theme=<name>). The captions name the colours, so every theme keeps
+   accent = coral, derived = purple, side-b = teal, muted = grey, and changes only the background and the lightness.
+   traces/tests/test_themes.py checks that each one is complete and readable. */
+:root { --on-color: #ffffff; --r-background-color: var(--bg); }
+[data-theme="paper"] {
+  --ink: #2b2620;        --ink-2: #61584a;
+  --muted: #bcb09a;      --muted-2: #877c69;
+  --surface: #f1e9d6;    --bg: #fbf6ea;
+  --accent: #c94f27;     --accent-ink: #8a3315;  --accent-soft: #f7dfd0;
+  --derived: #7169cf;    --derived-ink: #4a41a6; --derived-soft: #e6e2f6;
+  --side-b: #178a66;     --side-b-ink: #0c5f49;  --side-b-soft: #d8ecdd;
 }
+[data-theme="contrast"] {
+  --ink: #000000;        --ink-2: #333333;
+  --muted: #8a8a8a;      --muted-2: #5c5c5c;
+  --surface: #f2f2f2;    --bg: #ffffff;
+  --accent: #b93c10;     --accent-ink: #7f2606;  --accent-soft: #ffe3d8;
+  --derived: #5145c4;    --derived-ink: #372c9a; --derived-soft: #e4e1ff;
+  --side-b: #0a7a57;     --side-b-ink: #07553d;  --side-b-soft: #cdf0e2;
+}
+[data-theme="dark"] {
+  --ink: #f1efe8;        --ink-2: #b4b2a9;
+  --muted: #6b6a65;      --muted-2: #96948b;
+  --surface: #2c2c2a;    --bg: #1a1a18;
+  --accent: #e0683f;     --accent-ink: #f4a384;  --accent-soft: #4a1b0c;
+  --derived: #8f87ea;    --derived-ink: #bdb7f7; --derived-soft: #2f2a68;
+  --side-b: #2bb489;     --side-b-ink: #74d6b4;  --side-b-soft: #0a3f34;
+}
+[data-theme="midnight"] {
+  --ink: #e8edf7;        --ink-2: #a9b5cc;
+  --muted: #56658a;      --muted-2: #8290ab;
+  --surface: #1b2640;    --bg: #0f1729;
+  --accent: #ee7b52;     --accent-ink: #ffab8a;  --accent-soft: #4a2320;
+  --derived: #9a92f5;    --derived-ink: #c3bdff; --derived-soft: #322f6b;
+  --side-b: #2fbf94;     --side-b-ink: #7fdfc0;  --side-b-soft: #0d423c;
+}
+[data-theme="dark"], [data-theme="midnight"] {
+  color-scheme: dark;
+  --on-color: #14140f;                      /* text on a filled coral, purple or teal shape */
+  --r-link-color: #7fb0f0; --r-link-color-hover: #a9caf6;
+}
+/* clips are rendered on white: inverted by 0.9, their background is about the slide's dark grey */
+[data-theme="dark"] .clip-slide .clip, [data-theme="midnight"] .clip-slide .clip { background: #fff; filter: invert(0.9) hue-rotate(180deg); }
+.theme-toast { position: fixed; left: 50%; bottom: 32px; transform: translateX(-50%); z-index: 50; padding: 8px 18px; border-radius: 8px;
+  font: 500 18px var(--font); color: var(--ink); background: var(--surface); border: 1px solid var(--muted); opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+.theme-toast.is-on { opacity: 1; }
 
 /* ---- reveal.js base ---- */
 .reveal { font-family: var(--font); color: var(--ink); font-size: 32px; }
@@ -48,7 +89,7 @@
 .tsv-node.is-sep circle     { fill: var(--accent-soft); stroke: var(--accent); }
 .tsv-node.is-bag circle     { stroke: var(--derived-ink); stroke-width: 2.5; }
 .tsv-node.is-current circle { fill: var(--accent); stroke: var(--accent-ink); }
-.tsv-node.is-current text   { fill: #fff; }
+.tsv-node.is-current text   { fill: var(--on-color); }
 .tsv-node.is-gone           { opacity: 0.3; }
 .tsv-node.side-a circle     { fill: var(--derived-soft); stroke: var(--derived); }
 .tsv-node.side-b circle     { fill: var(--side-b-soft); stroke: var(--side-b); }

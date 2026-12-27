@@ -4,14 +4,8 @@
   const { el, text, svgFor, get, csv } = global.SVG;
   global.Figs = global.Figs || {};
 
-  // two-stop colour ramp between theme colours (read from CSS variables)
-  function ramp(a, b) {
-    const css = getComputedStyle(document.documentElement);
-    const hex = (v) => css.getPropertyValue(v).trim();
-    const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-    const A = rgb(hex(a)), B = rgb(hex(b));
-    return (t) => `rgb(${A.map((x, i) => Math.round(x + (B[i] - x) * t)).join(",")})`;
-  }
+  // two-stop colour ramp between theme colours; the browser mixes them, so it follows a theme change
+  const ramp = (a, b) => (t) => `color-mix(in srgb, var(${b}) ${(100 * t).toFixed(1)}%, var(${a}))`;
 
   /* <div data-fig="heatmap" data-trace="F08"> : cell (r, c) coloured by time[r][c] (early light, late dark). */
   global.Figs.heatmap = (box, trace, d) => {
