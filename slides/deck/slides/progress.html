@@ -10,7 +10,7 @@
   <div class="cols c-wide-left">
     <div>
       <h1>After the reproduction: when does choosing a contraction plan pay?</h1>
-      <div class="sub">Progress report: the whole process, predicted seconds, larger circuits, and a plan outside the seven</div>
+      <div class="sub">Progress report: the whole process, predicted seconds, heavier contractions, and a plan outside the seven</div>
       <div class="byline">Victor Liu and Claude · December 2026</div>
     </div>
     <div style="margin-top: 140px">
@@ -20,7 +20,7 @@
   <aside class="notes">
     About twenty minutes on what happened after the reproduction of arXiv 2608.05819 was closed. Sixteen slides:
     where we stood (2), what we built (3), the two forms a tensor is stored in (4, 5), three results on the paper's circuits
-    (6, 8, 9) and how the cost function works (7), larger circuits and the gate-order plan (10 to 12), two ideas from the
+    (6, 8, 9) and how the cost function works (7), heavier contractions and the gate-order plan (10 to 12), two ideas from the
     idea round (13, 14), what slicing costs (15), summary and questions (16). Backups: noise levels, the cost
     function's limits, memory, the ranked idea list.
   </aside>
@@ -212,7 +212,7 @@
     VQE (7; 3-16; 16-29); Random, not a grid (6; 10-15; 120-374); Quantum walk (5; 3-7; 63-3,387);
     Deutsch-Jozsa (4; 40-130; 41-142); Portfolio QAOA (2; 10-17; 129-213); Ground state (1; 14; 42).
     25 of the benchmark's 254 circuits have no MinFill time and aren't counted: 14 RQC, 8 QFT, 2 QFT_IQFT, 1 QFT from QASM.
-    The 10x10 grids are not in this set; they belong to the larger circuits. Contraction: Tesla V100-SXM2-16GB, CuPy,
+    The 10x10 grids are not in this set; they belong to the heavier contractions of slide 10. Contraction: Tesla V100-SXM2-16GB, CuPy,
     complex64, 50 runs per plan, on three nodes of one type. Planning: 8 CPU cores of a Xeon E5-2698 v4.
   </aside>
 </section>
@@ -311,7 +311,7 @@
 </section>
 
 <section class="pg" id="p10">
-  <h2>Larger circuits: choosing among the seven pays after about fifty contractions</h2>
+  <h2>Heavier contractions: choosing among the seven pays after about fifty</h2>
   <div class="pg-body">
     <div>
     <div data-fig="pgbars" data-trace="X19" data-max="3000" data-step="1000"
@@ -334,9 +334,15 @@
       <div class="pg-def">For the set as one job; per network it is all or nothing (no saving on
         <span class="num" data-bind="X19:by_strategy.best7.never"></span>). Girvan–Newman is counted with a <span class="num" data-bind="X13:gn.limit_s"></span> s limit,
         our choice.</div>
+      <div class="pg-def" style="margin-top: 0.9em"><span data-bind="X19:counts.networks"></span> random circuits,
+        <span data-bind="X19:scope.qubits_min"></span> to <span data-bind="X19:scope.qubits_max"></span> qubits (median
+        <span data-bind="X19:scope.qubits_median"></span>), up to <span data-bind="X19:scope.layers_max"></span> layers deep.</div>
     </div>
   </div>
   <aside class="notes">
+    Heavier, not wider: the median is 21 qubits, as for the paper's circuits, but these are deeper. The 47 grids have 17 to
+    498 layers, median 133, against 11 to 75 on slide 6; the two other circuits have chains of 442 and 489 gates. 38 of the 49
+    have 16 to 25 qubits, 11 have 27 to 100.
     How 51 is calculated, the same way: 2,859 s for the seven generators minus 17 s for MinFill alone is 2,842 s of extra
     planning; 122.3 s minus 66.3 s is 55.9 s saved per contraction of the set (from unrounded times); 2,842 / 55.9 = 51.
     Why it isn't 799: other networks. Per network the extra planning is only 1.4 times as long, since three of the
@@ -517,7 +523,7 @@
           <span class="num" data-bind="X12:fc1.nstar_txt"></span>.</li>
         <li>A calibrated cost function predicts seconds and picks at the noise floor. Learning adds nothing
           measurable.</li>
-        <li>On larger circuits up to <span class="num" data-bind="X19:crossover.below"></span> qubits the fastest plan
+        <li>On heavier contractions up to <span class="num" data-bind="X19:crossover.below"></span> qubits the fastest plan
           is mostly one the seven don't produce: gate order.</li>
       </ol>
     </div>

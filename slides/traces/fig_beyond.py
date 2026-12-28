@@ -1036,7 +1036,7 @@ def X19():
     49 networks; `reference`: the same table's best-of-seven row of the reference session (s1), whose numbers the
     larger-circuits slides carry. `planning`: the seconds it took to write the gate-order plan's steps down, over the
     49 networks. `frontier.any_ran` = networks − none_ran, and `seven_ran` = any_ran − gate_only (standard limits).
-    `model`: bl_res_gate_order_model.csv, predicted / measured − 1 at the median with the stored calibration and with
+    `scope`: qubits of the networks, and layers of the grids. `model`: bl_res_gate_order_model.csv, predicted / measured − 1 at the median with the stored calibration and with
     the session's own; `model.low` is the range of those medians over the rows from 24 qubits (hyperindex) and from
     the 19-to-22 bin (dense) that hold more than one plan. `memory`: bl_res_gate_order_memory.csv."""
     rows = [r for r in _rows("bl_res_gate_order.csv") if r["group"] == LC_GROUP]
@@ -1045,6 +1045,7 @@ def X19():
     nets = [{"circuit": r["circuit"], "name": _go_name(r["circuit"]), "qubits": int(r["qubits"]), "tensors": int(r["tensors"]),
              "mf": num(r["mf_s"]), "best7": num(r["best7_s"]), "gate": num(r["gate_hyper_s"]) if r["gate_hyper_status"] == "ok" else None,
              "best7_generator": GEN_NAMES[r["best7_generator"]], "fastest": GO_FASTEST[r["fastest"]]} for r in rows]
+    layers = [int(n["circuit"].rsplit("_", 1)[1]) for n in nets if n["circuit"].startswith("RQC_")]      # the grid generator's depth
     summ = {(r["cut"], r["bin"]): r for r in _rows("bl_res_gate_order_summary.csv")}
     ref, fro = summ[("group", LC_GROUP)], summ[("group", "frontier")]
     bins = []
@@ -1075,6 +1076,9 @@ def X19():
     return _fig().write_doc("X19", "chart", {"title": "Extra baseline: the gate-order plan",
                                              "source": "results/bl_res_gate_order.csv, bl_res_gate_order_summary.csv, bl_res_gate_order_strategies.csv, bl_res_gate_order_model.csv, bl_res_gate_order_memory.csv, bl_gate_order_sessions.csv; src/notes/ext-bench-large.md (S11)"}, {
         "label": ref["label"], "networks": nets, "axis": {"lo": 0.1, "hi": 20},
+        "scope": {"qubits_min": min(n["qubits"] for n in nets), "qubits_max": max(n["qubits"] for n in nets),
+                  "qubits_median": int(statistics.median(n["qubits"] for n in nets)), "grids": len(layers), "layers_min": min(layers),
+                  "layers_max": max(layers), "layers_median": int(statistics.median(layers))},
         "counts": {"networks": int(ref["networks"]), "gate_ran": int(ref["gate_ran"]), "not_fit": int(ref["gate_not_attempted"]),
                    "gate_fastest": int(ref["gate_fastest"]), "seven_fastest": int(ref["seven_fastest"]), "tie": int(ref["tie"]),
                    "gate_faster_than_mf": int(ref["gate_faster_than_mf"]),

@@ -554,6 +554,15 @@
   "lo": 0.1,
   "hi": 20
  },
+ "scope": {
+  "qubits_min": 16,
+  "qubits_max": 100,
+  "qubits_median": 21,
+  "grids": 47,
+  "layers_min": 17,
+  "layers_max": 498,
+  "layers_median": 133
+ },
  "counts": {
   "networks": 49,
   "gate_ran": 39,
