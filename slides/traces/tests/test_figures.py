@@ -1,8 +1,10 @@
 """Every number a slide reads from data/*.json is asserted here, and every data file must be
 exactly what the builders produce now (so a stale trace can never reach the deck)."""
 import cmath
+import itertools
 import json
 import math
+import random
 import re
 import runpy
 import statistics
@@ -1097,7 +1099,9 @@ PROGRESS_SHOWN = {          # every value bound on a progress slide, as the slid
             "X19:large.seven_fastest": 19, "X19:large.networks": 20, "X19:by_strategy.mf_gate.saved_txt": "54", "X19:by_strategy.best7.saved_txt": "46"},
     "p12": {"X21:label": "counts and CPU checks, not timed on a GPU", "X21:projection.eta_pct": 10, "X21:projection.rows_over_r": 100},
     "p13": {"X21:label": "counts and CPU checks, not timed on a GPU", "X20:by_key.gate.share_txt": "83", "X19:frontier.gate_ran": 17, "X19:frontier.gate_only": 10},
-    "p14": {"X22:best.break_even_round_txt": "800", "X12:fc1.nstar_txt": "32", "X19:crossover.below": 22, "X20:by_key.slice.qubits_min": 30},
+    "p14": {"X24:steps.0.unsliced": 8, "X24:steps.0.sliced": 16, "X24:steps.1.unsliced": 8, "X24:steps.1.sliced": 8, "X24:steps.2.unsliced": 4,
+            "X24:steps.2.sliced": 8, "X24:total.unsliced": 20, "X24:total.sliced": 32, "X24:total.reuse": 24},
+    "p15": {"X22:best.break_even_round_txt": "800", "X12:fc1.nstar_txt": "32", "X19:crossover.below": 22, "X20:by_key.slice.qubits_min": 30},
     "pb1": {"X8:by_level.controls.median_txt": "0.51", "X8:by_level.controls.p95_txt": "2.7", "X8:by_level.sessions.median_txt": "3.5",
             "X8:by_level.sessions.p95_txt": "8.7", "X8:resolution_txt": "2.7"},
     "pb2": {**{f"X19:model.rows.{i}.{k}": v for i, row in enumerate([
@@ -1118,9 +1122,9 @@ PROGRESS_BARS = {           # the bars of the two bar figures: (seconds, text) i
 
 
 def test_progress_deck_numbers_and_form():
-    """The progress deck: 14 slides and 4 backups; every shown number is a trace value with the text asserted here."""
+    """The progress deck: 15 slides and 4 backups; every shown number is a trace value with the text asserted here."""
     slides = _progress_slides()
-    assert list(slides) == [f"p{i:02d}" for i in range(1, 15)] + ["pb1", "pb2", "pb3", "pb4"]
+    assert list(slides) == [f"p{i:02d}" for i in range(1, 16)] + ["pb1", "pb2", "pb3", "pb4"]
     root = DATA.parent
     js = "".join(f.read_text() for f in sorted((root / "deck" / "js" / "figs").glob("*.js")))
     for sid, (body, notes) in slides.items():
@@ -1131,7 +1135,7 @@ def test_progress_deck_numbers_and_form():
         else:
             assert shown == PROGRESS_SHOWN[sid], sid
         assert notes or sid == "p01", sid                                            # what to say is in the notes
-        assert len(re.findall(r"<li\b", body.split('class="pg-lines"')[-1].split("</ul>")[0])) <= 3 or sid == "p14", sid
+        assert len(re.findall(r"<li\b", body.split('class="pg-lines"')[-1].split("</ul>")[0])) <= 3 or sid == "p15", sid
         for fig, fid in re.findall(r'data-fig="([^"]+)"\s+data-trace="([^"]+)"', body):
             assert f"Figs.{fig} = " in js and (DATA / f"{fid}.json").exists(), (sid, fig)
         bars = re.search(r'data-bars="([^"]+)"', body)
@@ -1177,3 +1181,31 @@ def test_X23_dense_and_hyperindex_form():        # progress deck slides 4, 5
     g = d["gate"]
     assert g["small"]["max"] < 1 < g["middle"]["min"] and g["large"]["min"] > 1.8 and g["middle"]["qubits_txt"] == "21"
     assert g["middle"]["range_txt"] == "1.2–1.4" and g["small"]["networks"] == 21
+
+
+def test_X24_what_slicing_repeats():        # progress deck slide 14
+    d = load("X24")
+    rnd = random.Random(0)
+    A, B, C, D = ([[rnd.random() for _ in range(2)] for _ in range(2)] for _ in range(4))
+
+    def contract(values):
+        """The three steps with s restricted to `values`: the result and the multiplications of each step."""
+        n, two = [0, 0, 0], range(2)
+        T, U, z = [[0, 0], [0, 0]], [[0, 0], [0, 0]], 0
+        for a, b, c in itertools.product(two, two, two):
+            T[a][c] += A[a][b] * B[b][c]; n[0] += 1
+        for c, s, a in itertools.product(two, values, two):
+            U[c][a] += C[c][s] * D[s][a]; n[1] += 1
+        for a, c in itertools.product(two, two):
+            z += T[a][c] * U[c][a]; n[2] += 1
+        return z, n
+
+    (z, n), (z0, n0), (z1, n1) = contract([0, 1]), contract([0]), contract([1])
+    assert abs(z - (z0 + z1)) < 1e-12                                     # slicing is exact
+    assert n == [s["unsliced"] for s in d["steps"]] == [8, 8, 4]
+    assert n0 == n1 == [s["per_run"] for s in d["steps"]] == [8, 4, 4]
+    assert [s["sliced"] for s in d["steps"]] == [16, 8, 8] and [s["has_s"] for s in d["steps"]] == [False, True, False]
+    assert d["total"] == {"unsliced": 20, "sliced": 32, "ratio_txt": "1.6", "reuse": 24}
+    assert [(r["gb"], r["indices"], r["slices"], round(r["pred_s"])) for r in d["large"]] == [(96, 3, 8, 17), (12288, 10, 1024, 2951)]
+    notes = re.sub(r"\s+", " ", _progress_slides()["p14"][1])
+    assert "96 GB, so at least 3 indices (8 slices), about 17 s" in notes and "12,288 GB, at least 10 indices (1,024 slices), about 49 minutes" in notes

@@ -382,6 +382,7 @@
 .pg-ix { font: 600 30px var(--font); fill: var(--accent-ink); }
 .pg-ten { fill: var(--surface); stroke: var(--muted-2); stroke-width: 2; } .pg-ten.is-t { fill: var(--accent-soft); stroke: var(--accent); } .pg-ten.is-end { fill: var(--bg); }
 .pg-tl { font: 600 28px var(--font); fill: var(--ink); }
+.reveal table.pg-tbl td.waste { background: var(--accent-soft); font-weight: 600; }
 .reveal table.pg-tbl td.best { background: var(--side-b-soft); font-weight: 600; }
 .pg-three { display: grid; grid-template-columns: 1.15fr 0.9fr 1.15fr; gap: 36px; align-items: start; }
 .pg-three h3 { font-size: 0.9em; margin: 0 0 0.6em; color: var(--ink-2); font-weight: 600; }

@@ -1,0 +1,58 @@
+{
+ "schema": 1,
+ "id": "X24",
+ "kind": "static",
+ "meta": {
+  "title": "What slicing repeats: a ring of four tensors",
+  "source": "counted in the builder; results/bl_res_cotengra.csv"
+ },
+ "nodes": {},
+ "edges": [],
+ "steps": [
+  {
+   "eq": "ab,bc->ac",
+   "has_s": false,
+   "unsliced": 8,
+   "per_run": 8,
+   "sliced": 16
+  },
+  {
+   "eq": "cs,sa->ca",
+   "has_s": true,
+   "unsliced": 8,
+   "per_run": 4,
+   "sliced": 8
+  },
+  {
+   "eq": "ac,ca->",
+   "has_s": false,
+   "unsliced": 4,
+   "per_run": 4,
+   "sliced": 8
+  }
+ ],
+ "total": {
+  "unsliced": 20,
+  "sliced": 32,
+  "ratio_txt": "1.6",
+  "reuse": 24
+ },
+ "large": [
+  {
+   "circuit": "RQC_10_10_23",
+   "objective": "seconds",
+   "gb": 96,
+   "indices": 3,
+   "slices": 8,
+   "pred_s": 16.9
+  },
+  {
+   "circuit": "RQC_10_10_30",
+   "objective": "flops",
+   "gb": 12288,
+   "indices": 10,
+   "slices": 1024,
+   "pred_s": 2950.6
+  }
+ ]
+}

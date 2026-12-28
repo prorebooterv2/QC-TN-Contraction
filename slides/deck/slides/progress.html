@@ -1,9 +1,9 @@
-<!-- Progress deck: after the reproduction (its own deck, deck/progress.html; slides 1–14, backups 15–18).
+<!-- Progress deck: after the reproduction (its own deck, deck/progress.html; slides 1–15, backups 16–19).
      A report of about 20 minutes for a reader who knows the reproduction. One message per title, one figure, at most
      three short lines; protocol, sources and caveats are in the speaker notes. Traces: R7, X4, X5, X7, X8, X10–X13, X16
      (as in the talk deck), X19 (the gate-order plan), X20 (the memory limit's split), X21 (the idea round, hand-entered:
      notes/idea-facts.md), X22 (the paper's circuits on our own plans), X23 (dense and
-     hyperindex form). Renderers: js/figs/progress.js, and gateorder,
+     hyperindex form), X24 (the slicing example). Renderers: js/figs/progress.js, and gateorder,
      picks, byn and noiseladder of js/figs/beyond.js. -->
 
 <section class="title-slide pg" id="p01">
@@ -18,10 +18,10 @@
     </div>
   </div>
   <aside class="notes">
-    About twenty minutes on what happened after the reproduction of arXiv 2608.05819 was closed. Fourteen slides:
+    About twenty minutes on what happened after the reproduction of arXiv 2608.05819 was closed. Fifteen slides:
     where we stood (2), what we built (3), the two forms a tensor is stored in (4, 5), three results on the paper's circuits
-    (6 to 8), larger circuits and the gate-order plan (9 to 11), two ideas from the idea round (12, 13), summary and
-    questions (14). Backups: noise levels, the cost
+    (6 to 8), larger circuits and the gate-order plan (9 to 11), two ideas from the idea round (12, 13), what
+    slicing costs (14), summary and questions (15). Backups: noise levels, the cost
     function's limits, memory, the ranked idea list.
   </aside>
 </section>
@@ -390,6 +390,44 @@
 </section>
 
 <section class="pg" id="p14">
+  <h2>Slicing makes any contraction fit, but repeats the steps without the sliced index</h2>
+  <div class="pg-body is-even">
+    <div data-fig="pgslice" data-trace="X24"></div>
+    <div>
+      <table class="pg-tbl">
+        <tr><th>multiplications</th><th>has s?</th><th class="r">unsliced</th><th class="r">two runs</th></tr>
+        <tr><td>1. A, B → T</td><td>no</td><td class="r" data-bind="X24:steps.0.unsliced"></td><td class="r waste" data-bind="X24:steps.0.sliced"></td></tr>
+        <tr><td>2. C, D → U</td><td>yes</td><td class="r" data-bind="X24:steps.1.unsliced"></td><td class="r" data-bind="X24:steps.1.sliced"></td></tr>
+        <tr><td>3. T, U → Z</td><td>no</td><td class="r" data-bind="X24:steps.2.unsliced"></td><td class="r waste" data-bind="X24:steps.2.sliced"></td></tr>
+        <tr><td><b>total</b></td><td></td><td class="r"><b data-bind="X24:total.unsliced"></b></td><td class="r"><b data-bind="X24:total.sliced"></b></td></tr>
+      </table>
+      <ul class="pg-lines" style="margin-top: 1.1em">
+        <li>With s: two half-size runs, no extra work. Without s: the full step, twice.</li>
+        <li class="is-key">k two-valued indices: \( W \le W_{\text{sliced}} \le 2^k\,W \)</li>
+      </ul>
+      <div class="pg-def">Less waste: slice indices that are on the most expensive steps, or keep T between runs
+        (total <span data-bind="X24:total.reuse"></span> here), which costs memory. Slicing is not built in our code.</div>
+    </div>
+  </div>
+  <aside class="notes">
+    Slicing: fix an index, contract once for each of its values, add the results. The example is a ring of four 2x2
+    tensors, Z = sum over a, b, c, s of A_ab B_bc C_cs D_sa, sliced on s: one run with s = 0, one with s = 1. A step has s
+    if s is on one of the two tensors it combines.
+    Step 2 (cs,sa->ca): with s fixed, C and D are half as big, so two half-size runs, 4 + 4, make the original 8. Step 1
+    (ab,bc->ac): both runs compute the same T, 8 + 8; the second time is pure waste. Step 3 (ac,ca->): s is already summed
+    in the unsliced plan, but U is now a partial result that differs between the runs, so the step runs for each, 4 + 4.
+    Total 32 instead of 20, 1.6 times. Keeping T gives 24, but T then stays in memory, which slicing was meant to save. The
+    ring is a counting example, not a measurement; the final addition of the results isn't counted.
+    The bound: a step either halves per run or stays as it is, so each two-valued index multiplies the work by between 1
+    and 2. With enough indices any contraction fits. The runs are independent, so several GPUs can share them.
+    If asked about size: the 10x10 random circuit, 100 qubits, with cotengra's plans. Depth 23: 96 GB, so at least 3 indices
+    (8 slices), about 17 s on one V100. Depth 30: 12,288 GB, at least 10 indices (1,024 slices), about 49 minutes. Both times
+    are the cost function's predictions with no slicing overhead, so best cases; nothing was run sliced. The indices are
+    counted against our 13 GB memory rule.
+  </aside>
+</section>
+
+<section class="pg" id="p15">
   <h2>Summary, options, and questions</h2>
   <div class="pg-three">
     <div>
