@@ -22,6 +22,7 @@ For the progress deck (deck/progress.html) only:
   X23      dense and hyperindex form of a network    counted with qctn; bench_table.csv, bl_res_gate_order.csv,
                                                      fp_overheads.csv
   X24      what slicing repeats, on a small ring     counted here; bl_res_cotengra.csv for two large circuits
+  X25      how the cost function works               results/cm_cal_v100_a.json, priced with qctn.cost
 Every text is formatted from the unrounded value. Where a trace derives a number that the notes don't state in
 the same form, its docstring gives the definition. Registered into figures.BUILDERS.
 """
@@ -1303,5 +1304,39 @@ def X24():
     })
 
 
-NEEDS = {"X23": "qctn"}      # counted with the reproduction's own code: the root .venv has it
-BUILDERS = {f.__name__: f for f in [X1, X2, X3, X4, X5, X6, X7, X8, X9, X10, X11, X12, X13, X14, X15, X16, X17, X18, X19, X20, X21, X22, X23, X24]}
+def X25():
+    """How the cost function works: its fitted prices and two priced steps, all from the full V100 calibration (the one of
+    X4 and of X5's errors).
+
+    `prices`: seconds per unit of a term, as microseconds or nanoseconds: `launch` es.matmul:call, `copy` es.matmul:copy
+    (per operand copied), `copy_el` copy:el (per element), `flop` bgemm:flops. `fitted`: prices above zero, CPU and GPU.
+    `kinds`: terms with either. `examples`: CPU and GPU time of two einsum steps on indices of dimension 2: `tiny` has five
+    labels, `large` thirty."""
+    from qctn.cost import model
+    from qctn.cost.steps import Step
+    path = RESULTS / "cm_cal_v100_a.json"
+    cal, m = json.loads(path.read_text()), model.load(path)
+    tiny = Step("einsum", (0, 1, 2, 3), (3, 4), (0, 1, 2, 4), (2,) * 5)
+    large = Step("einsum", tuple(range(20)), tuple(range(10, 30)), tuple(range(10)) + tuple(range(20, 30)), (2,) * 30)
+
+    def priced(s):
+        cpu, gpu = m.step_cost(s)
+        n = math.prod(s.dims)
+        return {"flops": n, "flops_txt": f"{n:,}", "cpu_us": round(1e6 * cpu, 2), "gpu_us": round(1e6 * gpu, 2),
+                "cpu_us_txt": f"{1e6 * cpu:.0f}", "gpu_us_txt": f"{1e6 * gpu:.0f}"}
+
+    cpu, gpu = (len([v for v in d.values() if v > 0]) for d in (m.host, m.device))
+    return _fig().write_doc("X25", "static", {"title": "How the cost function works: prices and two priced steps",
+                                              "source": "results/cm_cal_v100_a.json; src/notes/ext-cost-model.md"}, {
+        "calibration": {"steps": cal["grid_steps"]["ok"], "seconds_txt": f"{cal['calibration_seconds']:.0f}"},
+        "kinds": len(set(m.host) | set(m.device)), "fitted": {"cpu": cpu, "gpu": gpu, "all": cpu + gpu},
+        "prices": {"launch": {"cpu_us_txt": f"{1e6 * m.host['es.matmul:call']:.0f}", "gpu_us_txt": f"{1e6 * m.device['es.matmul:call']:.1f}"},
+                   "copy": {"cpu_us_txt": f"{1e6 * m.host['es.matmul:copy']:.0f}", "gpu_us_txt": f"{1e6 * m.device['es.matmul:copy']:.1f}"},
+                   "copy_el": {"gpu_ns_txt": f"{1e9 * m.device['copy:el']:.3f}"},
+                   "flop": {"cpu": m.host.get("bgemm:flops", 0.0), "gpu_ns_txt": f"{1e9 * m.device['bgemm:flops']:.4f}"}},
+        "examples": {"tiny": priced(tiny), "large": priced(large)},
+    })
+
+
+NEEDS = {"X23": "qctn", "X25": "qctn"}      # counted with the reproduction's own code: the root .venv has it
+BUILDERS = {f.__name__: f for f in [X1, X2, X3, X4, X5, X6, X7, X8, X9, X10, X11, X12, X13, X14, X15, X16, X17, X18, X19, X20, X21, X22, X23, X24, X25]}

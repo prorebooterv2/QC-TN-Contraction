@@ -1,9 +1,9 @@
-<!-- Progress deck: after the reproduction (its own deck, deck/progress.html; slides 1–15, backups 16–19).
+<!-- Progress deck: after the reproduction (its own deck, deck/progress.html; slides 1–16, backups 17–20).
      A report of about 20 minutes for a reader who knows the reproduction. One message per title, one figure, at most
      three short lines; protocol, sources and caveats are in the speaker notes. Traces: R7, X4, X5, X7, X8, X10–X13, X16
      (as in the talk deck), X19 (the gate-order plan), X20 (the memory limit's split), X21 (the idea round, hand-entered:
      notes/idea-facts.md), X22 (the paper's circuits on our own plans), X23 (dense and
-     hyperindex form), X24 (the slicing example). Renderers: js/figs/progress.js, and gateorder,
+     hyperindex form), X24 (the slicing example), X25 (the cost function). Renderers: js/figs/progress.js, and gateorder,
      picks, byn and noiseladder of js/figs/beyond.js. -->
 
 <section class="title-slide pg" id="p01">
@@ -18,10 +18,10 @@
     </div>
   </div>
   <aside class="notes">
-    About twenty minutes on what happened after the reproduction of arXiv 2608.05819 was closed. Fifteen slides:
+    About twenty minutes on what happened after the reproduction of arXiv 2608.05819 was closed. Sixteen slides:
     where we stood (2), what we built (3), the two forms a tensor is stored in (4, 5), three results on the paper's circuits
-    (6 to 8), larger circuits and the gate-order plan (9 to 11), two ideas from the idea round (12, 13), what
-    slicing costs (14), summary and questions (15). Backups: noise levels, the cost
+    (6, 8, 9) and how the cost function works (7), larger circuits and the gate-order plan (10 to 12), two ideas from the
+    idea round (13, 14), what slicing costs (15), summary and questions (16). Backups: noise levels, the cost
     function's limits, memory, the ranked idea list.
   </aside>
 </section>
@@ -195,6 +195,51 @@
 </section>
 
 <section class="pg" id="p07">
+  <h2>How the cost function works: it adds up priced work, and only the prices are fitted</h2>
+  <div data-fig="pgcost" data-trace="X25"></div>
+  <div class="pg-cost">
+    <div>
+      <div class="pg-form-t"><b>What is fitted:</b> seconds per unit of each kind of work</div>
+      <div>\( \text{time} \approx \sum_i \text{amount}_i \, p_i, \quad p_i \ge 0 \)</div>
+      <table class="pg-tbl">
+        <tr><th>price of</th><th class="r">CPU</th><th class="r">GPU</th></tr>
+        <tr><td>launching one einsum</td><td class="r"><span data-bind="X25:prices.launch.cpu_us_txt"></span> µs</td><td class="r"><span data-bind="X25:prices.launch.gpu_us_txt"></span> µs</td></tr>
+        <tr><td>reordering a tensor</td><td class="r"><span data-bind="X25:prices.copy.cpu_us_txt"></span> µs</td><td class="r"><span data-bind="X25:prices.copy_el.gpu_ns_txt"></span> ns per entry</td></tr>
+        <tr><td>one multiply-add</td><td class="r">none</td><td class="r"><span data-bind="X25:prices.flop.gpu_ns_txt"></span> ns</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="pg-form-t"><b>How it predicts:</b> the CPU queues, the GPU follows</div>
+      <div>\( F_k = \max(F_{k-1},\, H_k) + w_k \), prediction: the last \(F\)</div>
+      <table class="pg-tbl">
+        <tr><th>one step</th><th class="r">multiply-adds</th><th class="r">CPU</th><th class="r">GPU</th></tr>
+        <tr><td>tiny</td><td class="r" data-bind="X25:examples.tiny.flops_txt"></td><td class="r is-focus"><span data-bind="X25:examples.tiny.cpu_us_txt"></span> µs</td><td class="r"><span data-bind="X25:examples.tiny.gpu_us_txt"></span> µs</td></tr>
+        <tr><td>large</td><td class="r" data-bind="X25:examples.large.flops_txt"></td><td class="r"><span data-bind="X25:examples.large.cpu_us_txt"></span> µs</td><td class="r is-focus"><span data-bind="X25:examples.large.gpu_us_txt"></span> µs</td></tr>
+      </table>
+      <div class="pg-def" style="margin-top: 0.8em">\(H_k\): CPU time of steps 1 to k. \(w_k\): GPU time of step k.
+        Many small steps: the CPU decides. A few huge ones: the GPU does.</div>
+    </div>
+  </div>
+  <aside class="notes">
+    What is fitted: only the prices, seconds per unit of each kind of work on this GPU. No neural network, no trees, no
+    circuit and no plan. 945 synthetic steps, made-up single contractions of many shapes and sizes, are timed once, in 146 s;
+    then non-negative least squares on the relative error, CPU and GPU times separately. There are 38 kinds of work, most with
+    a CPU and a GPU price: 64 prices above zero. Launching and multiply-adds are for an einsum with a matrix product; a
+    reordered tensor also costs a few microseconds per copy on the GPU.
+    How it predicts: describe each step of the plan, count its work, multiply by the prices, add up. That gives a CPU time and
+    a GPU time per step. The CPU queues work without waiting for the GPU, so the two overlap: the GPU starts step k when it has
+    finished step k-1 and the CPU has issued step k. The examples: 32 multiply-adds still cost about 0.2 ms of CPU time, and
+    2^30, about a billion, take 634 µs on the GPU. So counting operations isn't enough.
+    Memory order matters too: CuPy's einsum often returns a transposed view that the next step may have to copy. The model
+    tracks this and charges for it.
+    Against the paper's XGBoost ranker: the ranker learns from plans already timed, sees summary features of a whole plan and
+    returns a score that only orders plans. The cost function sees every step, needs no timed plan and returns seconds.
+    Limits: prices belong to one GPU type, one CuPy version and complex64. On other nodes or days the seconds are 6 to 36% off
+    while the ranking holds. Gate-order plans from 24 qubits are predicted 36 to 62% too low, cause unknown (backup B2).
+  </aside>
+</section>
+
+<section class="pg" id="p08">
   <h2>Predicting seconds: the cost function's pick is as good as the timing noise allows</h2>
   <div class="pg-body">
     <div data-fig="picks" data-trace="X10" data-rows="flops|cv,paper_ndcg|cv,cm|cv,res_order|cv" data-regret="off" data-caption="short"></div>
@@ -218,7 +263,7 @@
   </aside>
 </section>
 
-<section class="pg" id="p08">
+<section class="pg" id="p09">
   <h2>What to run instead: MinFill plus one fast generator</h2>
   <div class="pg-body">
     <div data-fig="byn" data-trace="X11" data-series="fc1,all7"></div>
@@ -242,7 +287,7 @@
   </aside>
 </section>
 
-<section class="pg" id="p09">
+<section class="pg" id="p10">
   <h2>Larger circuits: choosing among the seven pays after about fifty contractions</h2>
   <div class="pg-body">
     <div data-fig="pgbars" data-trace="X19" data-max="3000" data-step="1000"
@@ -263,7 +308,7 @@
   </div>
   <aside class="notes">
     We swept 5,101 networks of the catalog's families and kept the 49 whose MinFill plan fits the card, takes a second
-    or more and spends it in large steps (47 random-circuit grids, 2 random circuits). Numbers on slides 9 to 11 are from
+    or more and spends it in large steps (47 random-circuit grids, 2 random circuits). Numbers on slides 10 to 12 are from
     one session, g1, which timed MinFill's plan, the best of seven and the gate-order plan back to back: MinFill 122.3 s
     for one pass, best of seven 66.3 s, planning 2,859 s. The reference session that timed all seven generators' plans
     gave 118.9 s, 63.6 s and 47%; it is on the talk deck's slides. Girvan–Newman ran with a 300 s limit and is counted
@@ -273,7 +318,7 @@
   </aside>
 </section>
 
-<section class="pg" id="p10">
+<section class="pg" id="p11">
   <h2>A plan none of the seven finds: contract the circuit in gate order</h2>
   <div class="pg-body">
     <div data-fig="pgsweep" data-trace="X19"></div>
@@ -302,7 +347,7 @@
   </aside>
 </section>
 
-<section class="pg" id="p11">
+<section class="pg" id="p12">
   <h2>Where a planner is needed: gate order is mostly fastest up to
     <span data-bind="X19:crossover.below"></span> qubits, one of the seven from <span data-bind="X19:crossover.above"></span></h2>
   <div class="pg-body">
@@ -329,7 +374,7 @@
   </aside>
 </section>
 
-<section class="pg" id="p12">
+<section class="pg" id="p13">
   <h2>Idea: approximate the contraction? It buys fidelity, not an amplitude</h2>
   <div class="pg-body is-even">
     <div data-fig="pgfidelity" data-trace="X21"></div>
@@ -359,7 +404,7 @@
   </aside>
 </section>
 
-<section class="pg" id="p13">
+<section class="pg" id="p14">
   <h2>Idea: exact first. Most networks behind the memory limit need no approximation</h2>
   <div class="pg-body">
     <div data-fig="pgwall" data-trace="X20"></div>
@@ -389,16 +434,16 @@
   </aside>
 </section>
 
-<section class="pg" id="p14">
+<section class="pg" id="p15">
   <h2>Slicing makes any contraction fit, but repeats the steps without the sliced index</h2>
   <div class="pg-body is-even">
     <div data-fig="pgslice" data-trace="X24"></div>
     <div>
       <table class="pg-tbl">
         <tr><th>multiplications</th><th>has s?</th><th class="r">unsliced</th><th class="r">two runs</th></tr>
-        <tr><td>1. A, B → T</td><td>no</td><td class="r" data-bind="X24:steps.0.unsliced"></td><td class="r waste" data-bind="X24:steps.0.sliced"></td></tr>
+        <tr><td>1. A, B → T</td><td>no</td><td class="r" data-bind="X24:steps.0.unsliced"></td><td class="r is-focus" data-bind="X24:steps.0.sliced"></td></tr>
         <tr><td>2. C, D → U</td><td>yes</td><td class="r" data-bind="X24:steps.1.unsliced"></td><td class="r" data-bind="X24:steps.1.sliced"></td></tr>
-        <tr><td>3. T, U → Z</td><td>no</td><td class="r" data-bind="X24:steps.2.unsliced"></td><td class="r waste" data-bind="X24:steps.2.sliced"></td></tr>
+        <tr><td>3. T, U → Z</td><td>no</td><td class="r" data-bind="X24:steps.2.unsliced"></td><td class="r is-focus" data-bind="X24:steps.2.sliced"></td></tr>
         <tr><td><b>total</b></td><td></td><td class="r"><b data-bind="X24:total.unsliced"></b></td><td class="r"><b data-bind="X24:total.sliced"></b></td></tr>
       </table>
       <ul class="pg-lines" style="margin-top: 1.1em">
@@ -427,7 +472,7 @@
   </aside>
 </section>
 
-<section class="pg" id="p15">
+<section class="pg" id="p16">
   <h2>Summary, options, and questions</h2>
   <div class="pg-three">
     <div>
