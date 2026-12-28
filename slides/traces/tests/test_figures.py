@@ -1090,7 +1090,8 @@ PROGRESS_SHOWN = {          # every value bound on a progress slide, as the slid
             "X23:counts.0.hyper.max_txt": "1,024", "X23:bench.ratio_txt": "1.78", "X23:gate.small.qubits_txt": "16 to 20", "X23:gate.small.range_txt": "0.5–0.7",
             "X23:gate.large.qubits_txt": "22 to 25", "X23:gate.large.range_txt": "1.9–2.0", "X23:compile.dense_txt": "0.012", "X23:compile.hyper_txt": "0.044",
             "R5:big_dense_rank": 55, "R5:big_hyper_rank": 19, "X23:max_labels": 52},
-    "p06": {"X22:circuits": 229, "X22:scope.families": 14, "X22:scope.qubits_min": 2, "X22:scope.qubits_max": 999, "X22:scope.qubits_median": 21,
+    "p06": {"X26:paper.extra_txt": "9,787", "X26:paper.saved_txt": "12.25", "X26:paper.break_even_txt": "799", "X26:paper.networks": 229,
+            "X22:circuits": 229, "X22:scope.families": 14, "X22:scope.qubits_min": 2, "X22:scope.qubits_max": 999, "X22:scope.qubits_median": 21,
             "X22:planning.median_txt": "32.1", "X22:t_mf.median_txt": "0.10", "X22:best.saving_pct_txt": "24.5", "X22:best.break_even_txt": "799"},
     "p07": {"X25:prices.launch.cpu_us_txt": "108", "X25:prices.launch.gpu_us_txt": "2.3", "X25:prices.copy.cpu_us_txt": "38",
             "X25:prices.copy_el.gpu_ns_txt": "0.025", "X25:prices.flop.gpu_ns_txt": "0.0005",
@@ -1098,7 +1099,9 @@ PROGRESS_SHOWN = {          # every value bound on a progress slide, as the slid
             "X25:examples.large.flops_txt": "1,073,741,824", "X25:examples.large.cpu_us_txt": "264", "X25:examples.large.gpu_us_txt": "634"},
     "p08": {"X5:panels.hyper.median_txt": "4.0", "X10:rows.3.within_txt": "97.2", "X10:ceiling.within_txt": "98.1"},
     "p09": {"X12:kept_pct_txt": "79", "X12:overhead_pct_txt": "3", "X12:fc1.nstar_txt": "32", "X12:all7.nstar_txt": "835"},
-    "p10": {"X19:counts.networks": 49, "X19:counts.t_mf_min_txt": "1.1", "X19:counts.t_mf_max_txt": "7.7", "X19:by_strategy.best7.saved_txt": "46",
+    "p10": {"X26:paper.extra_avg_txt": "42.74", "X26:paper.saved_avg_txt": "0.0535", "X26:paper.break_even_txt": "799", "X26:large.networks": 49,
+            "X26:large.extra_avg_txt": "58.01", "X26:large.saved_avg_txt": "1.14", "X26:large.break_even_txt": "51",
+            "X19:counts.networks": 49, "X19:counts.t_mf_min_txt": "1.1", "X19:counts.t_mf_max_txt": "7.7", "X19:by_strategy.best7.saved_txt": "46",
             "X19:by_strategy.best7.breakeven_set_txt": "51", "X22:best.break_even_txt": "799", "X19:by_strategy.best7.never": 12, "X13:gn.limit_s": 30},
     "p11": {"X19:planning.median_ms_txt": "1.0", "X19:example.best7_over_gate_txt": "4.0", "X19:example.mf_over_gate_txt": "9.0", "X20:gate_fit.qubits": 28},
     "p12": {"X19:crossover.below": 22, "X19:crossover.above": 24, "X19:small.gate_fastest": 24, "X19:small.networks": 29,
@@ -1268,3 +1271,15 @@ def test_slide_6_depths():        # recomputed from the circuits; needs qctn and
         assert f"{names.get(fam, fam)} ({len(v)}; {span([q for q, _ in v])}; {span([k for _, k in v])})" in notes, fam
     every = [k for v in fams.values() for _, k in v]
     assert f"{min(every):,} to {max(every):,}, median {statistics.median(every):.0f}." in notes
+
+
+def test_X26_break_even_sums():        # progress deck slides 6, 10
+    d, num = load("X26"), lambda s: float(s.replace(",", ""))
+    for part, shown in ((d["paper"], load("X22")["best"]["break_even_txt"]), (d["large"], load("X19")["by_strategy"]["best7"]["breakeven_set_txt"])):
+        assert part["break_even_txt"] == shown
+        # a listener who divides the numbers on the slide gets the same
+        assert round(num(part["extra_txt"]) / num(part["saved_txt"])) == round(num(part["extra_avg_txt"]) / num(part["saved_avg_txt"])) == num(shown)
+    assert (d["paper"]["planning_txt"], d["paper"]["planning_mf_txt"], d["large"]["planning_txt"], d["large"]["planning_mf_txt"]) == ("9,808", "22", "2,859", "17")
+    assert (d["large"]["extra_txt"], d["large"]["saved_txt"]) == ("2,842", "55.9")
+    per = lambda k: (d["large"][k] / d["large"]["networks"]) / (d["paper"][k] / d["paper"]["networks"])
+    assert f"{per('extra'):.1f}" == "1.4" and round(per("saved")) == 21                  # the notes of slide 10
