@@ -21,6 +21,7 @@ For the progress deck (deck/progress.html) only:
   X22      the paper's circuits on our own plans     results/bench_limits_best.csv, bench_table.csv
   X23      dense and hyperindex form of a network    counted with qctn; bench_table.csv, bl_res_gate_order.csv,
                                                      fp_overheads.csv
+  X24      what slicing repeats, on a small ring     counted here; bl_res_cotengra.csv for two large circuits
 Every text is formatted from the unrounded value. Where a trace derives a number that the notes don't state in
 the same form, its docstring gives the definition. Registered into figures.BUILDERS.
 """
@@ -1273,5 +1274,34 @@ def X23():
     })
 
 
+def X24():
+    """What slicing repeats: a ring of four 2x2 tensors, Z = sum A_ab B_bc C_cs D_sa, sliced on s.
+
+    `steps`: multiplications of each pairwise step, the product of the dimensions of all its labels: `unsliced`, `per_run`
+    with s fixed, `sliced` = both runs. `has_s`: s is on one of the two tensors combined. `total.reuse` keeps the result
+    of the first step between the runs. `large`: 10x10 random circuits with the cotengra plan (search objective
+    `flops` or `seconds`) that has the smaller predicted time (bl_res_cotengra.csv): the memory count with copies, the least
+    number of two-valued indices that brings it under LC_LIMIT_GB if each halves it, and the predicted time without any
+    slicing overhead."""
+    dim, sliced = 2, "s"
+    steps = []
+    for eq in ("ab,bc->ac", "cs,sa->ca", "ac,ca->"):
+        labels = set(eq) - set(",->")
+        n, has = dim ** len(labels), sliced in labels
+        run = n // dim if has else n
+        steps.append({"eq": eq, "has_s": has, "unsliced": n, "per_run": run, "sliced": dim * run})
+    un, sl = sum(s["unsliced"] for s in steps), sum(s["sliced"] for s in steps)
+    large = []
+    for r in _rows("bl_res_cotengra.csv"):
+        if r["circuit"] in ("RQC_10_10_23", "RQC_10_10_30"):
+            sec, gb, obj = min((float(r[f"{o}_pred_s"]), float(r[f"{o}_peak_copy_gb"]), o) for o in ("flops", "seconds"))
+            k = math.ceil(math.log2(gb / LC_LIMIT_GB))
+            large.append({"circuit": r["circuit"], "objective": obj, "gb": round(gb), "indices": k, "slices": 2 ** k, "pred_s": round(sec, 1)})
+    return _fig().write_doc("X24", "static", {"title": "What slicing repeats: a ring of four tensors",
+                                              "source": "counted in the builder; results/bl_res_cotengra.csv"}, {
+        "steps": steps, "total": {"unsliced": un, "sliced": sl, "ratio_txt": f"{sl / un:.1f}", "reuse": sl - steps[0]["per_run"]}, "large": large,
+    })
+
+
 NEEDS = {"X23": "qctn"}      # counted with the reproduction's own code: the root .venv has it
-BUILDERS = {f.__name__: f for f in [X1, X2, X3, X4, X5, X6, X7, X8, X9, X10, X11, X12, X13, X14, X15, X16, X17, X18, X19, X20, X21, X22, X23]}
+BUILDERS = {f.__name__: f for f in [X1, X2, X3, X4, X5, X6, X7, X8, X9, X10, X11, X12, X13, X14, X15, X16, X17, X18, X19, X20, X21, X22, X23, X24]}

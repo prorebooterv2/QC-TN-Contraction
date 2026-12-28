@@ -55,6 +55,38 @@
     return { length: 0, render() {} };
   };
 
+  /* <div data-fig="pgslice" data-trace="X24"></div>
+     The ring A-B-C-D with the index s, and under it the two runs with s fixed: the bond is cut, and the result T of
+     A and B (derived) is the same in both. A drawing; the counts are in the slide's table. */
+  global.Figs.pgslice = (box) => {
+    const svg = svgFor(box, 0, 0, 1000, 700, "A ring of four tensors, and its two slices s = 0 and s = 1 with the same T in both");
+    const side = 170, r = 32, ctr = { "text-anchor": "middle" };
+    const ring = (cx, y, s) => {
+      const x0 = cx - side / 2, x1 = cx + side / 2, y1 = y + side, cut = s !== null;
+      const line = (a, b, c, d, cls) => el("line", { x1: a, y1: b, x2: c, y2: d, class: cls }, svg);
+      if (cut) el("rect", { x: x0 - 48, y: y - 48, width: side + 96, height: 96, rx: 48, class: "pg-done" }, svg);
+      line(x0, y, x1, y, "pg-wire"); line(x0, y, x0, y1, "pg-wire"); line(x1, y, x1, y1, "pg-wire");
+      if (cut) {
+        line(x0, y1, x0 + 62, y1, "pg-index"); line(x1 - 62, y1, x1, y1, "pg-index");
+        text(svg, cx, y1 + 68, `run with s = ${s}`, "pg-ix", ctr);
+      } else {
+        line(x0, y1, x1, y1, "pg-index");
+        text(svg, cx, y1 + 38, "s", "pg-ix", ctr);
+        text(svg, cx, y - 12, "b", "pg-tl", ctr); text(svg, x0 - 20, y + side / 2, "a", "pg-tl", { "text-anchor": "end", ...mid });
+        text(svg, x1 + 20, y + side / 2, "c", "pg-tl", mid);
+      }
+      [["A", x0, y], ["B", x1, y], ["C", x1, y1], ["D", x0, y1]].forEach(([n, x, yy]) => {
+        el("circle", { cx: x, cy: yy, r, class: "pg-ten" }, svg);
+        text(svg, x, yy, n, "pg-tl", { ...ctr, ...mid });
+      });
+    };
+    ring(500, 50, null); ring(230, 400, 0); ring(770, 400, 1);
+    text(svg, 500, 400, "same T", "pg-t pg-strong pg-done-txt", { ...ctr, ...mid });
+    el("path", { d: "M 440 400 H 376 m 12 -9 l -12 9 l 12 9 M 560 400 H 624 m -12 -9 l 12 9 l -12 9", class: "pg-arrow" }, svg);
+    text(svg, 500, 400 + side, "+", "pg-big", { ...ctr, ...mid });
+    return { length: 0, render() {} };
+  };
+
   /* <div data-fig="pgphases" data-trace="R7"></div>
      One thin stacked bar per circuit: the share of a run of the authors' library in each phase. No row labels: the
      picture is that every bar is almost all host-side work. */
