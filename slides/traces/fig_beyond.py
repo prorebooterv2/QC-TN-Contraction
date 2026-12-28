@@ -22,6 +22,8 @@ For the progress deck (deck/progress.html) only:
   X23      dense and hyperindex form of a network    counted with qctn; bench_table.csv, bl_res_gate_order.csv,
                                                      fp_overheads.csv
   X24      what slicing repeats, on a small ring     counted here; bl_res_cotengra.csv for two large circuits
+  X26      the two break-even numbers, calculated    results/bench_limits_best.csv, bench_table.csv, bl_res_gate_order.csv,
+                                                     bl_res_gate_order_strategies.csv
   X25      how the cost function works               results/cm_cal_v100_a.json, priced with qctn.cost
 Every text is formatted from the unrounded value. Where a trace derives a number that the notes don't state in
 the same form, its docstring gives the definition. Registered into figures.BUILDERS.
@@ -1345,5 +1347,31 @@ def X25():
     })
 
 
+def X26():
+    """The break-even numbers of the paper's circuits (X22) and of the 49 larger networks (X19), as one calculation.
+
+    `extra`: seconds of planning beyond MinFill's own (all seven generators minus MinFill), summed over the set. `saved`:
+    MinFill's contraction time minus the best of seven's, summed over the set, for one contraction of each network.
+    `break_even` = extra / saved; it must equal the tables' own value. `_avg`: the same per network."""
+    p = _one([r for r in _rows("bench_limits_best.csv") if float(r["anytime_limit"]) == 10.0])
+    p_mf = [float(r["planning_s"]) for r in _rows("bench_table.csv") if r["mode"] == "hyper" and r["generator"] == "mf" and r["timing_status"] == "ok"]
+    g = _one([r for r in _rows("bl_res_gate_order_strategies.csv") if (r["session"], r["cut"], r["strategy"]) == (GO_SESSION, "all", "best7")])
+    g_mf = [float(r["mf_planning_s"]) for r in _rows("bl_res_gate_order.csv") if r["group"] == LC_GROUP]
+
+    def calc(n, planning, planning_mf, t_mf, t_best, stored, nd):
+        extra, saved = planning - planning_mf, t_mf - t_best
+        if abs(extra / saved - stored) > 1e-6 * stored:
+            raise ValueError("the break-even isn't the one in the table")
+        return {"networks": n, "planning_txt": f"{planning:,.0f}", "planning_mf_txt": f"{planning_mf:.0f}", "extra": round(extra, 2),
+                "extra_txt": f"{extra:,.0f}", "saved": round(saved, 4), "saved_txt": f"{saved:.{nd}f}", "break_even_txt": f"{extra / saved:.0f}",
+                "extra_avg_txt": f"{extra / n:.2f}", "saved_avg_txt": f"{saved / n:.3g}"}
+
+    return _fig().write_doc("X26", "static", {"title": "Two break-even numbers, one calculation",
+                                              "source": "results/bench_limits_best.csv, bench_table.csv, bl_res_gate_order.csv, bl_res_gate_order_strategies.csv"}, {
+        "paper": calc(len(p_mf), float(p["planning_all_s_sum"]), sum(p_mf), float(p["sum_t_mf"]), float(p["sum_t_best"]), float(p["break_even_repeats"]), 2),
+        "large": calc(len(g_mf), float(g["planning_sum"]), sum(g_mf), float(g["t_mf_sum"]), float(g["time_sum"]), float(g["breakeven_set"]), 1),
+    })
+
+
 NEEDS = {"X23": "qctn", "X25": "qctn"}      # counted with the reproduction's own code: the root .venv has it
-BUILDERS = {f.__name__: f for f in [X1, X2, X3, X4, X5, X6, X7, X8, X9, X10, X11, X12, X13, X14, X15, X16, X17, X18, X19, X20, X21, X22, X23, X24, X25]}
+BUILDERS = {f.__name__: f for f in [X1, X2, X3, X4, X5, X6, X7, X8, X9, X10, X11, X12, X13, X14, X15, X16, X17, X18, X19, X20, X21, X22, X23, X24, X25, X26]}

@@ -1,0 +1,35 @@
+{
+ "schema": 1,
+ "id": "X26",
+ "kind": "static",
+ "meta": {
+  "title": "Two break-even numbers, one calculation",
+  "source": "results/bench_limits_best.csv, bench_table.csv, bl_res_gate_order.csv, bl_res_gate_order_strategies.csv"
+ },
+ "nodes": {},
+ "edges": [],
+ "paper": {
+  "networks": 229,
+  "planning_txt": "9,808",
+  "planning_mf_txt": "22",
+  "extra": 9786.65,
+  "extra_txt": "9,787",
+  "saved": 12.2464,
+  "saved_txt": "12.25",
+  "break_even_txt": "799",
+  "extra_avg_txt": "42.74",
+  "saved_avg_txt": "0.0535"
+ },
+ "large": {
+  "networks": 49,
+  "planning_txt": "2,859",
+  "planning_mf_txt": "17",
+  "extra": 2842.34,
+  "extra_txt": "2,842",
+  "saved": 55.9312,
+  "saved_txt": "55.9",
+  "break_even_txt": "51",
+  "extra_avg_txt": "58.01",
+  "saved_avg_txt": "1.14"
+ }
+}

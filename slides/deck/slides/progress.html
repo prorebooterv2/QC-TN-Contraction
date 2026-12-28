@@ -3,7 +3,7 @@
      three short lines; protocol, sources and caveats are in the speaker notes. Traces: R7, X4, X5, X7, X8, X10–X13, X16
      (as in the talk deck), X19 (the gate-order plan), X20 (the memory limit's split), X21 (the idea round, hand-entered:
      notes/idea-facts.md), X22 (the paper's circuits on our own plans), X23 (dense and
-     hyperindex form), X24 (the slicing example), X25 (the cost function). Renderers: js/figs/progress.js, and gateorder,
+     hyperindex form), X24 (the slicing example), X25 (the cost function), X26 (the break-even sums). Renderers: js/figs/progress.js, and gateorder,
      picks, byn and noiseladder of js/figs/beyond.js. -->
 
 <section class="title-slide pg" id="p01">
@@ -172,8 +172,15 @@
 <section class="pg" id="p06">
   <h2>The paper's circuits: planning takes as long as hundreds of contractions</h2>
   <div class="pg-body">
+    <div>
     <div data-fig="pgbars" data-trace="X22" data-max="35" data-step="10"
          data-bars="Planning: the seven generators, one after another|planning.median_s|planning.median_txt|plan; One contraction with MinFill's plan|t_mf.median_s|t_mf.median_txt|mf"></div>
+      <div class="pg-formula">break-even = extra planning ÷ time saved per contraction<br>
+        = <span data-bind="X26:paper.extra_txt"></span> s ÷ <span data-bind="X26:paper.saved_txt"></span> s
+        = <b data-bind="X26:paper.break_even_txt"></b></div>
+      <div class="pg-def" style="margin-top: 0.8em">Sums over all <span data-bind="X26:paper.networks"></span> circuits. Extra planning: all
+        seven generators minus MinFill alone. Saved: MinFill's plans minus the best of seven.</div>
+    </div>
     <div>
       <ul class="pg-lines">
         <li>Planning with all seven: <span class="num" data-bind="X22:planning.median_txt"></span> s per circuit at the median.</li>
@@ -188,6 +195,9 @@
     </div>
   </div>
   <aside class="notes">
+    How 799 is calculated: the seven generators take 9,808 s over the 229 circuits, MinFill alone 22 s, so choosing costs
+    9,787 s of extra planning. One contraction of every circuit takes 50.0 s with MinFill's plans and 37.8 s with the best of
+    seven, 12.25 s saved. 9,787 / 12.25 = 799: contract every circuit 799 times and the planning is paid back.
     Our own plans of the release's circuits, 229 circuits whose MinFill plan runs, hyperindex mode, V100. Medians over
     the circuits: 32.1 s to run the seven generators one after another (FlowCutter, Jdrasil and Tamaki run to their 10 s
     limit), 0.10 s for one contraction of MinFill's plan: planning is as long as about 309 contractions. The saving is
@@ -303,16 +313,23 @@
 <section class="pg" id="p10">
   <h2>Larger circuits: choosing among the seven pays after about fifty contractions</h2>
   <div class="pg-body">
+    <div>
     <div data-fig="pgbars" data-trace="X19" data-max="3000" data-step="1000"
          data-bars="Planning: the seven generators, on all {counts.networks} networks|by_strategy.best7.planning_sum|by_strategy.best7.planning_sum_txt|plan; One contraction of each network, MinFill's plans|by_strategy.minfill.time_sum|by_strategy.minfill.time_sum_txt|mf; The same with the best of seven|by_strategy.best7.time_sum|by_strategy.best7.time_sum_txt|best7"></div>
+      <table class="pg-tbl" style="margin-top: 0.6em">
+        <tr><th>average per network</th><th class="r">extra planning</th><th class="r">÷ saved per contraction</th><th class="r">= break-even</th></tr>
+        <tr><td>paper's circuits</td><td class="r"><span data-bind="X26:paper.extra_avg_txt"></span> s</td><td class="r"><span data-bind="X26:paper.saved_avg_txt"></span> s</td><td class="r" data-bind="X26:paper.break_even_txt"></td></tr>
+        <tr><td>these <span data-bind="X26:large.networks"></span> networks</td><td class="r"><span data-bind="X26:large.extra_avg_txt"></span> s</td><td class="r is-focus"><span data-bind="X26:large.saved_avg_txt"></span> s</td><td class="r"><b data-bind="X26:large.break_even_txt"></b></td></tr>
+      </table>
+    </div>
     <div>
       <ul class="pg-lines">
         <li><span class="num" data-bind="X19:counts.networks"></span> networks where one MinFill contraction takes
           <span class="num" data-bind="X19:counts.t_mf_min_txt"></span> to <span class="num" data-bind="X19:counts.t_mf_max_txt"></span> s.</li>
         <li>The best of seven saves <span class="num" data-bind="X19:by_strategy.best7.saved_txt"></span>% of the
           contraction time.</li>
-        <li class="is-key">Break-even: <span class="num" data-bind="X19:by_strategy.best7.breakeven_set_txt"></span>
-          contractions, not <span class="num" data-bind="X22:best.break_even_txt"></span>.</li>
+        <li class="is-key">Break-even: <span class="num" data-bind="X19:by_strategy.best7.breakeven_set_txt"></span> contractions.
+          On the paper's circuits: <span class="num" data-bind="X22:best.break_even_txt"></span>.</li>
       </ul>
       <div class="pg-def">For the set as one job; per network it is all or nothing (no saving on
         <span class="num" data-bind="X19:by_strategy.best7.never"></span>). Girvan–Newman is counted with a <span class="num" data-bind="X13:gn.limit_s"></span> s limit,
@@ -320,6 +337,10 @@
     </div>
   </div>
   <aside class="notes">
+    How 51 is calculated, the same way: 2,859 s for the seven generators minus 17 s for MinFill alone is 2,842 s of extra
+    planning; 122.3 s minus 66.3 s is 55.9 s saved per contraction of the set (from unrounded times); 2,842 / 55.9 = 51.
+    Why it isn't 799: other networks. Per network the extra planning is only 1.4 times as long, since three of the
+    generators stop at 10 s whatever the size, but a contraction saves 21 times as much.
     We swept 5,101 networks of the catalog's families and kept the 49 whose MinFill plan fits the card, takes a second
     or more and spends it in large steps (47 random-circuit grids, 2 random circuits). Numbers on slides 10 to 12 are from
     one session, g1, which timed MinFill's plan, the best of seven and the gate-order plan back to back: MinFill 122.3 s
