@@ -1099,7 +1099,8 @@ PROGRESS_SHOWN = {          # every value bound on a progress slide, as the slid
             "X25:examples.large.flops_txt": "1,073,741,824", "X25:examples.large.cpu_us_txt": "264", "X25:examples.large.gpu_us_txt": "634"},
     "p08": {"X5:panels.hyper.median_txt": "4.0", "X10:rows.3.within_txt": "97.2", "X10:ceiling.within_txt": "98.1"},
     "p09": {"X12:kept_pct_txt": "79", "X12:overhead_pct_txt": "3", "X12:fc1.nstar_txt": "32", "X12:all7.nstar_txt": "835"},
-    "p10": {"X26:paper.extra_avg_txt": "42.74", "X26:paper.saved_avg_txt": "0.0535", "X26:paper.break_even_txt": "799", "X26:large.networks": 49,
+    "p10": {"X19:scope.qubits_min": 16, "X19:scope.qubits_max": 100, "X19:scope.qubits_median": 21, "X19:scope.layers_max": 498,
+            "X26:paper.extra_avg_txt": "42.74", "X26:paper.saved_avg_txt": "0.0535", "X26:paper.break_even_txt": "799", "X26:large.networks": 49,
             "X26:large.extra_avg_txt": "58.01", "X26:large.saved_avg_txt": "1.14", "X26:large.break_even_txt": "51",
             "X19:counts.networks": 49, "X19:counts.t_mf_min_txt": "1.1", "X19:counts.t_mf_max_txt": "7.7", "X19:by_strategy.best7.saved_txt": "46",
             "X19:by_strategy.best7.breakeven_set_txt": "51", "X22:best.break_even_txt": "799", "X19:by_strategy.best7.never": 12, "X13:gn.limit_s": 30},
@@ -1283,3 +1284,11 @@ def test_X26_break_even_sums():        # progress deck slides 6, 10
     assert (d["large"]["extra_txt"], d["large"]["saved_txt"]) == ("2,842", "55.9")
     per = lambda k: (d["large"][k] / d["large"]["networks"]) / (d["paper"][k] / d["paper"]["networks"])
     assert f"{per('extra'):.1f}" == "1.4" and round(per("saved")) == 21                  # the notes of slide 10
+
+
+def test_slide_10_says_how_large():        # heavier, not wider: progress deck slide 10
+    s, nets = load("X19")["scope"], load("X19")["networks"]
+    assert s == {"qubits_min": 16, "qubits_max": 100, "qubits_median": 21, "grids": 47, "layers_min": 17, "layers_max": 498, "layers_median": 133}
+    assert s["qubits_median"] == load("X22")["scope"]["qubits_median"]
+    assert (sum(n["qubits"] <= 25 for n in nets), sum(n["qubits"] >= 27 for n in nets)) == (38, 11)
+    assert {n["circuit"] for n in nets if not n["circuit"].startswith("RQC_")} == {"RANDOM_19", "RANDOM_20"}
