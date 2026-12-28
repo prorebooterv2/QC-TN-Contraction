@@ -1,0 +1,56 @@
+{
+ "schema": 1,
+ "id": "X25",
+ "kind": "static",
+ "meta": {
+  "title": "How the cost function works: prices and two priced steps",
+  "source": "results/cm_cal_v100_a.json; src/notes/ext-cost-model.md"
+ },
+ "nodes": {},
+ "edges": [],
+ "calibration": {
+  "steps": 945,
+  "seconds_txt": "146"
+ },
+ "kinds": 38,
+ "fitted": {
+  "cpu": 32,
+  "gpu": 32,
+  "all": 64
+ },
+ "prices": {
+  "launch": {
+   "cpu_us_txt": "108",
+   "gpu_us_txt": "2.3"
+  },
+  "copy": {
+   "cpu_us_txt": "38",
+   "gpu_us_txt": "2.6"
+  },
+  "copy_el": {
+   "gpu_ns_txt": "0.025"
+  },
+  "flop": {
+   "cpu": 0.0,
+   "gpu_ns_txt": "0.0005"
+  }
+ },
+ "examples": {
+  "tiny": {
+   "flops": 32,
+   "flops_txt": "32",
+   "cpu_us": 188.0,
+   "gpu_us": 9.75,
+   "cpu_us_txt": "188",
+   "gpu_us_txt": "10"
+  },
+  "large": {
+   "flops": 1073741824,
+   "flops_txt": "1,073,741,824",
+   "cpu_us": 263.68,
+   "gpu_us": 634.22,
+   "cpu_us_txt": "264",
+   "gpu_us_txt": "634"
+  }
+ }
+}

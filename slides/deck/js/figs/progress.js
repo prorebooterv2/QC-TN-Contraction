@@ -87,6 +87,28 @@
     return { length: 0, render() {} };
   };
 
+  /* <div data-fig="pgcost" data-trace="X25"></div>
+     The cost function as a flow: a plan is priced from left to right (upper row); the prices come from timing synthetic
+     steps once per GPU (lower row). Accent = the prices, the only thing that is fitted. */
+  global.Figs.pgcost = (box, t) => {
+    const w = 252, gap = 55, h = 72, y0 = 6, y1 = 132, X = (i) => 4 + i * (w + gap);
+    const svg = svgFor(box, 0, 0, 1488, 212, "From a plan to seconds; the prices come from timing synthetic steps");
+    const ctr = { "text-anchor": "middle", ...mid };
+    const node = (i, y, s, cls) => {
+      el("rect", { x: X(i), y, width: w, height: h, rx: 10, class: `pg-ten${cls || ""}` }, svg);
+      text(svg, X(i) + w / 2, y + h / 2, s, "pg-t pg-strong", ctr);
+    };
+    const right = (i, y) => el("path", { d: `M ${X(i) + w + 8} ${y + h / 2} h ${gap - 16} m -12 -9 l 12 9 l -12 9`, class: "pg-flow" }, svg);
+    ["a plan's steps", "work in each step", "× prices", "CPU/GPU timeline", "seconds"].forEach((s, i) => node(i, y0, s, i === 2 ? " is-t" : ""));
+    [0, 1, 2, 3].forEach((i) => right(i, y0));
+    [`${t.calibration.steps} made-up steps`, `timed once, ${t.calibration.seconds_txt} s`, `${t.fitted.all} fitted prices`].forEach((s, i) => node(i, y1, s, i === 2 ? " is-t" : ""));
+    [0, 1].forEach((i) => right(i, y1));
+    el("path", { d: `M ${X(2) + w / 2} ${y1 - 6} V ${y0 + h + 8} m -9 12 l 9 -12 l 9 12`, class: "pg-flow" }, svg);
+    text(svg, X(3), y1 + 24, "Prices: fitted once per GPU, by least squares.", "pg-t", mid);
+    text(svg, X(3), y1 + 56, "No circuit and no plan is used.", "pg-t", mid);
+    return { length: 0, render() {} };
+  };
+
   /* <div data-fig="pgphases" data-trace="R7"></div>
      One thin stacked bar per circuit: the share of a run of the authors' library in each phase. No row labels: the
      picture is that every bar is almost all host-side work. */
