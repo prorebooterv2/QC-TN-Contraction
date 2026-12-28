@@ -182,6 +182,9 @@
         <li class="is-key">Break-even: <span class="num" data-bind="X22:best.break_even_txt"></span> contractions.</li>
       </ul>
       <div class="pg-def">Best of seven: the fastest of the seven plans. It is an oracle: it needs all seven timed.</div>
+      <div class="pg-def" style="margin-top: 0.9em">Measured on <span data-bind="X22:circuits"></span> circuits from the paper:
+        <span data-bind="X22:scope.families"></span> families, <span data-bind="X22:scope.qubits_min"></span> to
+        <span data-bind="X22:scope.qubits_max"></span> qubits (median <span data-bind="X22:scope.qubits_median"></span>). Each run on one V100.</div>
     </div>
   </div>
   <aside class="notes">
@@ -191,6 +194,16 @@
     24.5% of the summed MinFill time (50.0 s for one pass over all circuits), so the set breaks even after 799 passes.
     On the release's own plan files the same analysis gave 32.9 s and 782; the 799 is on plans we generated and timed
     ourselves. With 1 s limits for the three anytime solvers: 335. Best of seven is the upper bound for any ranker.
+    What it was measured on. Depth, the longest chain of gates that must run one after another: 11 to 18,382, median 43.
+    By family (circuits; qubits; depth):
+    RQC (85; 16-49; 13-69), grids from 4x4 to 7x7 with narrow ones such as 3x7, 11 to 75 layers in the generator's count;
+    QFT (25; 5-29; 12-60); QNN (24; 2-25; 11-244); QFT_IQFT (19; 5-23; 16-70); GHZ (18; 100-999; 100-999);
+    QFT from QASM (15; 20-34; 138-236); Pricing call (11; 5-25; 104-18,382); Grover (7; 3-13; 21-16,383);
+    VQE (7; 3-16; 16-29); Random, not a grid (6; 10-15; 120-374); Quantum walk (5; 3-7; 63-3,387);
+    Deutsch-Jozsa (4; 40-130; 41-142); Portfolio QAOA (2; 10-17; 129-213); Ground state (1; 14; 42).
+    25 of the benchmark's 254 circuits have no MinFill time and aren't counted: 14 RQC, 8 QFT, 2 QFT_IQFT, 1 QFT from QASM.
+    The 10x10 grids are not in this set; they belong to the larger circuits. Contraction: Tesla V100-SXM2-16GB, CuPy,
+    complex64, 50 runs per plan, on three nodes of one type. Planning: 8 CPU cores of a Xeon E5-2698 v4.
   </aside>
 </section>
 

@@ -1193,15 +1193,22 @@ def X22():
     `t_mf`: the MinFill plan's contraction time per circuit (bench_table.csv, hyperindex mode, the plans that ran):
     median and sum. `best`: best of seven against MinFill with the timings in hand (the same row of
     bench_limits_best.csv): share of the MinFill time saved and break-even contractions of the set.
-    `contractions_per_planning_txt`: planning.median_s / t_mf.median_s, a ratio of two medians."""
+    `contractions_per_planning_txt`: planning.median_s / t_mf.median_s, a ratio of two medians. `scope`: families
+    (bench_circuits.csv) and qubits (rr_networks.csv) of those circuits; `left_out`: the benchmark's other circuits, by family."""
     b = _one([r for r in _rows("bench_limits_best.csv") if float(r["anytime_limit"]) == 10.0])
-    t = [float(r["mean"]) for r in _rows("bench_table.csv") if r["mode"] == "hyper" and r["generator"] == "mf" and r["timing_status"] == "ok"]
+    timed = {r["circuit"]: float(r["mean"]) for r in _rows("bench_table.csv") if r["mode"] == "hyper" and r["generator"] == "mf" and r["timing_status"] == "ok"}
+    t = list(timed.values())
+    family = {r["circuit"]: r["family"] for r in _rows("bench_circuits.csv")}
+    qubits = [int(float(r["qubits"])) for r in _rows("rr_networks.csv") if r["circuit"] in timed]
     planning, med = float(b["planning_all_s_median"]), statistics.median(t)
-    if len(t) != int(b["circuits"]):
+    if len(t) != int(b["circuits"]) or len(qubits) != len(t):
         raise ValueError("bench_table.csv and bench_limits_best.csv disagree on the circuits with a MinFill time")
     return _fig().write_doc("X22", "chart", {"title": "The paper's circuits, our own plans: planning against one contraction",
-                                             "source": "results/bench_limits_best.csv, bench_table.csv; src/notes/ext-benchmark.md"}, {
+                                             "source": "results/bench_limits_best.csv, bench_table.csv, bench_circuits.csv, rr_networks.csv; src/notes/ext-benchmark.md"}, {
         "circuits": len(t),
+        "scope": {"families": len({family[c] for c in timed}), "qubits_min": min(qubits), "qubits_max": max(qubits),
+                  "qubits_median": int(statistics.median(qubits)), "by_family": dict(Counter(family[c] for c in timed)),
+                  "left_out": dict(Counter(f for c, f in family.items() if c not in timed))},
         "planning": {"median_s": planning, "median_txt": f"{planning:.1f}", "sum_txt": f"{float(b['planning_all_s_sum']):,.0f}"},
         "t_mf": {"median_s": round(med, 4), "median_txt": f"{med:.2f}", "median_ms_txt": f"{1e3 * med:.0f}", "sum_txt": f"{sum(t):.1f}"},
         "best": {"saving_pct_txt": f"{float(b['saving_pct']):.1f}", "break_even_txt": f"{float(b['break_even_repeats']):,.0f}",

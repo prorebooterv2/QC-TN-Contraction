@@ -1,6 +1,7 @@
 """Every number a slide reads from data/*.json is asserted here, and every data file must be
 exactly what the builders produce now (so a stale trace can never reach the deck)."""
 import cmath
+import csv
 import itertools
 import json
 import math
@@ -1089,7 +1090,8 @@ PROGRESS_SHOWN = {          # every value bound on a progress slide, as the slid
             "X23:counts.0.hyper.max_txt": "1,024", "X23:bench.ratio_txt": "1.78", "X23:gate.small.qubits_txt": "16 to 20", "X23:gate.small.range_txt": "0.5–0.7",
             "X23:gate.large.qubits_txt": "22 to 25", "X23:gate.large.range_txt": "1.9–2.0", "X23:compile.dense_txt": "0.012", "X23:compile.hyper_txt": "0.044",
             "R5:big_dense_rank": 55, "R5:big_hyper_rank": 19, "X23:max_labels": 52},
-    "p06": {"X22:planning.median_txt": "32.1", "X22:t_mf.median_txt": "0.10", "X22:best.saving_pct_txt": "24.5", "X22:best.break_even_txt": "799"},
+    "p06": {"X22:circuits": 229, "X22:scope.families": 14, "X22:scope.qubits_min": 2, "X22:scope.qubits_max": 999, "X22:scope.qubits_median": 21,
+            "X22:planning.median_txt": "32.1", "X22:t_mf.median_txt": "0.10", "X22:best.saving_pct_txt": "24.5", "X22:best.break_even_txt": "799"},
     "p07": {"X25:prices.launch.cpu_us_txt": "108", "X25:prices.launch.gpu_us_txt": "2.3", "X25:prices.copy.cpu_us_txt": "38",
             "X25:prices.copy_el.gpu_ns_txt": "0.025", "X25:prices.flop.gpu_ns_txt": "0.0005",
             "X25:examples.tiny.flops_txt": "32", "X25:examples.tiny.cpu_us_txt": "188", "X25:examples.tiny.gpu_us_txt": "10",
@@ -1228,3 +1230,41 @@ def test_X25_how_the_cost_function_works():        # progress deck slide 7
     assert abs(cpu - large["cpu_us"]) < 0.01 and abs(gpu - large["gpu_us"]) < 0.01 and large["flops"] == 2 ** 30
     assert tiny["cpu_us"] > 10 * tiny["gpu_us"] and large["gpu_us"] > 2 * large["cpu_us"]       # who decides
     assert d["prices"]["flop"]["cpu"] == 0
+
+
+def test_slide_6_says_what_was_measured():        # progress deck slide 6: the line on the slide, and the notes' family list
+    d = load("X22")
+    notes = re.sub(r"\s+", " ", _progress_slides()["p06"][1])
+    s = d["scope"]
+    assert sum(s["by_family"].values()) == d["circuits"] == 229 and len(s["by_family"]) == s["families"] == 14
+    assert s["left_out"] == {"RQC": 14, "QFT": 8, "QFT_IQFT": 2, "QFT_qasm": 1} and "14 RQC, 8 QFT, 2 QFT_IQFT, 1 QFT from QASM" in notes
+    names = {"QFT_qasm": "QFT from QASM", "Random": "Random, not a grid", "QWalk": "Quantum walk"}
+    for fam, n in s["by_family"].items():
+        assert f"{names.get(fam, fam)} ({n}; " in notes, fam
+
+
+def test_slide_6_depths():        # recomputed from the circuits; needs qctn and the authors' QASM files (scripts/setup_external.sh)
+    catalog = pytest.importorskip("qctn.catalog")
+    from qctn.paths import authors_circuits
+    if not authors_circuits().is_dir():
+        pytest.skip("the authors' circuits are not here")
+    rows = lambda name: list(csv.DictReader(open(DATA.parent.parent / "results" / name)))
+    timed = {r["circuit"] for r in rows("bench_table.csv") if (r["mode"], r["generator"], r["timing_status"]) == ("hyper", "mf", "ok")}
+    fams = {}
+    for r in rows("bench_circuits.csv"):
+        if r["circuit"] in timed:
+            c, = [x for x in catalog.candidates(r["circuit"]) if x.label() == r["source"]]
+            c = c.build()
+            depth = [0] * c.n_qubits
+            for g in c.gates:
+                m = 1 + max(depth[q] for q in g.qubits)
+                for q in g.qubits:
+                    depth[q] = m
+            fams.setdefault(r["family"], []).append((c.n_qubits, max(depth)))
+    notes = re.sub(r"\s+", " ", _progress_slides()["p06"][1])
+    span = lambda v: f"{min(v):,}" if min(v) == max(v) else f"{min(v):,}-{max(v):,}"
+    names = {"QFT_qasm": "QFT from QASM", "Random": "Random, not a grid", "QWalk": "Quantum walk"}
+    for fam, v in fams.items():
+        assert f"{names.get(fam, fam)} ({len(v)}; {span([q for q, _ in v])}; {span([k for _, k in v])})" in notes, fam
+    every = [k for v in fams.values() for _, k in v]
+    assert f"{min(every):,} to {max(every):,}, median {statistics.median(every):.0f}." in notes

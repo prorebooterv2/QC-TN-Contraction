@@ -4,11 +4,39 @@
  "kind": "chart",
  "meta": {
   "title": "The paper's circuits, our own plans: planning against one contraction",
-  "source": "results/bench_limits_best.csv, bench_table.csv; src/notes/ext-benchmark.md"
+  "source": "results/bench_limits_best.csv, bench_table.csv, bench_circuits.csv, rr_networks.csv; src/notes/ext-benchmark.md"
  },
  "nodes": {},
  "edges": [],
  "circuits": 229,
+ "scope": {
+  "families": 14,
+  "qubits_min": 2,
+  "qubits_max": 999,
+  "qubits_median": 21,
+  "by_family": {
+   "GHZ": 18,
+   "Grover": 7,
+   "QFT": 25,
+   "QFT_IQFT": 19,
+   "QFT_qasm": 15,
+   "QNN": 24,
+   "QWalk": 5,
+   "Random": 6,
+   "RQC": 85,
+   "VQE": 7,
+   "Deutsch-Jozsa": 4,
+   "Ground state": 1,
+   "Portfolio QAOA": 2,
+   "Pricing call": 11
+  },
+  "left_out": {
+   "QFT": 8,
+   "QFT_IQFT": 2,
+   "QFT_qasm": 1,
+   "RQC": 14
+  }
+ },
  "planning": {
   "median_s": 32.0991,
   "median_txt": "32.1",
