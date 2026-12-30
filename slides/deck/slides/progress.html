@@ -27,24 +27,29 @@
 </section>
 
 <section class="pg" id="p02">
-  <h2>Where we stood: the code reproduces, and the timing labels appear to track the host</h2>
+  <h2>Where we stood: the code reproduces, and the timing labels appear to track CPU work</h2>
   <div class="pg-body">
     <div data-fig="pgphases" data-trace="R7"></div>
     <div>
       <ul class="pg-lines">
         <li>The paper's main table reproduces from its release.</li>
-        <li>Its timing labels appear to follow bookkeeping on the host,
+        <li>Its timing labels appear to follow bookkeeping on the CPU,
           <span class="num" data-bind="R7:host_txt"></span>% of a run, not GPU work.</li>
         <li class="is-key">Two questions: does choosing a plan pay, and can we predict seconds?</li>
       </ul>
+      <div class="pg-def">Bookkeeping: before each step, the library searches the network for the indices the two
+        tensors share and how they are grouped. It multiplies nothing.</div>
       <div class="pg-def">Plan: the order in which a circuit's tensors are contracted. The paper ranks seven candidate
         plans per circuit, one from each of seven generators.</div>
     </div>
   </div>
   <aside class="notes">
     The figure: the authors' library call (QXTns contract_tn!), re-implemented step for step and timed phase by phase on
-    a V100, on the 17 QASM circuits (109 plans). Finding each step's indices and preparing the tensor data take 85 to 98%
-    of a run; the einsum, the only part that is GPU arithmetic, 2 to 15%. Strength of the claim (release-issues entry 3):
+    a V100, on the 17 QASM circuits (109 plans). A step contracts two tensors. Before the GPU can multiply, the CPU does the
+    bookkeeping: it finds which indices the two tensors share and which the result keeps (solid, 47 to 52% of a run), then
+    looks up how each tensor's hyperindices are grouped before handing over its data (paler, 29 to 46%). It searches lists
+    and dictionaries; no tensor entry is computed. Then the einsum runs, the only part that is GPU arithmetic: 2 to 15%. The
+    rest, 0 to 5%, stores the result and updates the network. The 85 to 98% on the slide is everything but the einsum. Strength of the claim (release-issues entry 3):
     supported at moderate strength. Host-side timings rank plans like the labels with a mean within-circuit Spearman of
     0.28 to 0.46 where a re-measurement with the labels' own noise would reach about 0.57; every GPU-work measure is at
     −0.18 to −0.14. Not established: that the labels are exactly these times, since the authors' host, GPU and timing
