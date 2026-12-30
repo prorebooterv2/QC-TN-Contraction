@@ -111,7 +111,7 @@
 
   /* <div data-fig="pgphases" data-trace="R7"></div>
      One thin stacked bar per circuit: the share of a run of the authors' library in each phase. No row labels: the
-     picture is that every bar is almost all host-side work. */
+     picture is that every bar is almost all CPU bookkeeping. */
   global.Figs.pgphases = (box, t) => {
     const W = 1000, rowH = 24, top = 54, m = { l: 6, r: 6 };
     const yEnd = top + t.rows.length * rowH, H = yEnd + 128;
@@ -128,7 +128,7 @@
     const gA = el("g", { class: "c-axis" }, svg);
     [0, 0.25, 0.5, 0.75, 1].forEach((v) => text(gA, x(v), yEnd + 30, `${v * 100}%`, "c-tick", { "text-anchor": v === 0 ? "start" : v === 1 ? "end" : "middle" }));
     const ly = H - 24;
-    [["indices", "bookkeeping on the host", 0, 2], ["einsum", "arithmetic on the GPU", 420, 1], ["rest", "rest", 800, 1]].forEach(([k, name, lx, n]) => {
+    [["indices", "CPU: bookkeeping", 0, 2], ["einsum", "GPU: arithmetic", 370, 1], ["rest", "CPU: storing the result", 670, 1]].forEach(([k, name, lx, n]) => {
       el("rect", { x: m.l + lx, y: ly - 13, width: 26, height: 26, class: `rp-ph rp-ph-${k}` }, svg);
       if (n === 2) el("rect", { x: m.l + lx + 30, y: ly - 13, width: 26, height: 26, class: "rp-ph rp-ph-data" }, svg);
       text(svg, m.l + lx + 30 * n + 10, ly, name, "pg-t", mid);
